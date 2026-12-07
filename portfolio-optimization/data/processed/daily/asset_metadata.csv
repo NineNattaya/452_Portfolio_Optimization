@@ -1,0 +1,15 @@
+asset,native_currency,format,daily_rows,start_date,end_date
+MSFT,USD,yfinance_multiheader,2512,2016-12-01,2026-11-30
+AAPL,USD,yfinance_multiheader,2512,2016-12-01,2026-11-30
+NVDA,USD,yfinance_multiheader,2512,2016-12-01,2026-11-30
+GOOGL,USD,yfinance_multiheader,2512,2016-12-01,2026-11-30
+AMZN,USD,yfinance_multiheader,2512,2016-12-01,2026-11-30
+META,USD,yfinance_multiheader,2512,2016-12-01,2026-11-30
+TSM,USD,yfinance_multiheader,2512,2016-12-01,2026-11-30
+AVGO,USD,yfinance_multiheader,2512,2016-12-01,2026-11-30
+JNJ,USD,yfinance_multiheader,2512,2016-12-01,2026-11-30
+SHV,USD,yfinance_multiheader,2512,2016-12-01,2026-11-30
+TLT,USD,yfinance_multiheader,2512,2016-12-01,2026-11-30
+SCB_SP500,THB,single_header,2413,2016-12-01,2026-12-01
+SCB_SET50,THB,single_header,2415,2016-12-01,2026-12-01
+KT_GOLD,THB,single_header,2301,2016-12-01,2026-12-01
