@@ -32,7 +32,12 @@ from models.common.registry import (
     build_allocators,
     full_sample_black_litterman,
 )
-from models.common.reporting import save_allocation_figure, save_backtest_figures
+from models.common.reporting import (
+    build_performance_ranking,
+    save_allocation_figure,
+    save_backtest_figures,
+    save_performance_ranking_figure,
+)
 
 
 LOGGER = logging.getLogger("portfolio_research")
@@ -154,6 +159,12 @@ def _save_backtest_outputs(
     rebalance_weights.to_csv(output_dir / "rebalance_weights.csv", index=False)
     metrics.to_csv(output_dir / "performance_metrics.csv", index=False)
     metrics.to_csv(output_dir / "model_comparison.csv", index=False)
+    ranking = build_performance_ranking(metrics)
+    ranking.to_csv(output_dir / "performance_ranking.csv", index=False)
+    save_performance_ranking_figure(
+        ranking,
+        output_dir / "performance_ranking.png",
+    )
     save_backtest_figures(equity_curve, drawdowns, metrics, output_dir)
     return metrics
 

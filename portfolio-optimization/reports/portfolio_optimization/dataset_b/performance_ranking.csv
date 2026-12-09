@@ -1,0 +1,7 @@
+dataset,dataset_name,rank,strategy,test_start,test_end,test_months,cumulative_return_pct,annualized_return_pct,annualized_volatility_pct,sharpe_ratio,maximum_drawdown_pct,ranking_reason
+B,CMU Provident Fund,1,Black-Litterman Maximum Sharpe,2024-07-31,2026-11-30,29,9.66,3.89,3.7,1.05,-2.8,"อันดับ 1 ร่วม ตามผลตอบแทนต่อปี (3.89%). ความเสี่ยงประกอบ: ความผันผวน 3.70%, Sharpe 1.05, ขาดทุนสูงสุด -2.80%; อันดับนี้ไม่ได้หมายถึงความเสี่ยงต่ำสุด"
+B,CMU Provident Fund,1,Equal Weight Benchmark,2024-07-31,2026-11-30,29,9.66,3.89,3.7,1.05,-2.8,"อันดับ 1 ร่วม ตามผลตอบแทนต่อปี (3.89%). ความเสี่ยงประกอบ: ความผันผวน 3.70%, Sharpe 1.05, ขาดทุนสูงสุด -2.80%; อันดับนี้ไม่ได้หมายถึงความเสี่ยงต่ำสุด"
+B,CMU Provident Fund,2,Markowitz Maximum Sharpe,2024-07-31,2026-11-30,29,7.25,2.94,1.53,1.9,-1.14,อันดับ 2 ตามผลตอบแทนต่อปี (2.94%)
+B,CMU Provident Fund,3,Risk Parity,2024-07-31,2026-11-30,29,6.15,2.5,1.57,1.58,-1.32,อันดับ 3 ตามผลตอบแทนต่อปี (2.50%)
+B,CMU Provident Fund,4,Markowitz Minimum Volatility,2024-07-31,2026-11-30,29,4.62,1.89,0.79,2.39,-0.61,อันดับ 4 ตามผลตอบแทนต่อปี (1.89%)
+B,CMU Provident Fund,5,Hierarchical Risk Parity,2024-07-31,2026-11-30,29,3.14,1.29,0.18,7.13,0.0,อันดับ 5 ตามผลตอบแทนต่อปี (1.29%)

@@ -7,6 +7,152 @@ from pathlib import Path
 import pandas as pd
 
 
+def build_performance_ranking(metrics: pd.DataFrame) -> pd.DataFrame:
+    """Rank strategies by annualized test return and retain risk context."""
+    if metrics.empty:
+        raise ValueError("Performance ranking requires at least one strategy.")
+    required_columns = {
+        "dataset",
+        "dataset_name",
+        "strategy",
+        "test_start",
+        "test_end",
+        "test_months",
+        "cumulative_return",
+        "annualized_return",
+        "annualized_volatility",
+        "sharpe_ratio",
+        "maximum_drawdown",
+    }
+    missing_columns = required_columns - set(metrics.columns)
+    if missing_columns:
+        raise ValueError(
+            f"Performance metrics are missing columns: {sorted(missing_columns)}"
+        )
+
+    ranking = metrics.copy()
+    ranking["rank"] = (
+        ranking["annualized_return"]
+        .round(10)
+        .rank(method="dense", ascending=False)
+        .astype(int)
+    )
+    ranking["cumulative_return_pct"] = ranking["cumulative_return"] * 100.0
+    ranking["annualized_return_pct"] = ranking["annualized_return"] * 100.0
+    ranking["annualized_volatility_pct"] = (
+        ranking["annualized_volatility"] * 100.0
+    )
+    ranking["maximum_drawdown_pct"] = ranking["maximum_drawdown"] * 100.0
+    ranking = ranking.sort_values(
+        ["rank", "strategy"], kind="stable"
+    ).reset_index(drop=True)
+    rank_counts = ranking["rank"].value_counts()
+
+    def ranking_reason(row: pd.Series) -> str:
+        annualized_return = row["annualized_return_pct"]
+        if row["rank"] == 1:
+            rank_label = "อันดับ 1 ร่วม" if rank_counts.loc[1] > 1 else "อันดับ 1"
+            sharpe = (
+                f"{row['sharpe_ratio']:.2f}"
+                if pd.notna(row["sharpe_ratio"])
+                else "คำนวณไม่ได้"
+            )
+            return (
+                f"{rank_label} ตามผลตอบแทนต่อปี ({annualized_return:.2f}%). "
+                f"ความเสี่ยงประกอบ: ความผันผวน "
+                f"{row['annualized_volatility_pct']:.2f}%, Sharpe {sharpe}, "
+                f"ขาดทุนสูงสุด {row['maximum_drawdown_pct']:.2f}%; "
+                "อันดับนี้ไม่ได้หมายถึงความเสี่ยงต่ำสุด"
+            )
+        return (
+            f"อันดับ {row['rank']} ตามผลตอบแทนต่อปี "
+            f"({annualized_return:.2f}%)"
+        )
+
+    ranking["ranking_reason"] = ranking.apply(ranking_reason, axis=1)
+    output_columns = [
+        "dataset",
+        "dataset_name",
+        "rank",
+        "strategy",
+        "test_start",
+        "test_end",
+        "test_months",
+        "cumulative_return_pct",
+        "annualized_return_pct",
+        "annualized_volatility_pct",
+        "sharpe_ratio",
+        "maximum_drawdown_pct",
+        "ranking_reason",
+    ]
+    result = ranking[output_columns].copy()
+    rounded_columns = [
+        "cumulative_return_pct",
+        "annualized_return_pct",
+        "annualized_volatility_pct",
+        "maximum_drawdown_pct",
+        "sharpe_ratio",
+    ]
+    result[rounded_columns] = result[rounded_columns].round(2)
+    return result
+
+
+def save_performance_ranking_figure(
+    ranking: pd.DataFrame,
+    output_path: Path,
+) -> None:
+    """Plot annualized test returns from highest to lowest."""
+    import matplotlib
+
+    matplotlib.use("Agg")
+    import matplotlib.pyplot as plt
+
+    plot_data = ranking.sort_values(
+        ["annualized_return_pct", "strategy"],
+        ascending=[True, False],
+        kind="stable",
+    )
+    strategy_labels = [
+        f"{rank}. {strategy}"
+        for rank, strategy in zip(plot_data["rank"], plot_data["strategy"])
+    ]
+    colors = [
+        "#d4a017" if rank == 1 else "#2563eb"
+        for rank in plot_data["rank"]
+    ]
+    fig, axis = plt.subplots(figsize=(12, max(5, len(plot_data) * 0.75)))
+    bars = axis.barh(
+        strategy_labels,
+        plot_data["annualized_return_pct"],
+        color=colors,
+    )
+    values = plot_data["annualized_return_pct"].to_numpy(dtype=float)
+    left = min(0.0, float(values.min()))
+    right = max(0.0, float(values.max()))
+    padding = max(right - left, 1.0) * 0.025
+    axis.set_xlim(left - padding * 2, right + padding * 5)
+    for bar, value in zip(bars, values):
+        label_x = value + padding if value >= 0 else value - padding
+        axis.text(
+            label_x,
+            bar.get_y() + bar.get_height() / 2,
+            f"{value:.2f}%",
+            va="center",
+            ha="left" if value >= 0 else "right",
+        )
+    axis.axvline(0.0, color="black", linewidth=0.8)
+    axis.set_title(
+        f"{ranking['dataset_name'].iloc[0]}: Ranked Annualized Test Returns",
+        fontweight="bold",
+    )
+    axis.set_xlabel("Annualized return (%) — walk-forward test")
+    axis.set_ylabel("Strategy rank")
+    axis.grid(axis="x", alpha=0.25)
+    fig.tight_layout()
+    fig.savefig(output_path, dpi=160, bbox_inches="tight")
+    plt.close(fig)
+
+
 def save_allocation_figure(weights: pd.DataFrame, output_path: Path) -> None:
     """Plot final full-sample portfolio weights by strategy."""
     import matplotlib
