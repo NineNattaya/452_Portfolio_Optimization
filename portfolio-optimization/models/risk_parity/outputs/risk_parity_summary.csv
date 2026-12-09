@@ -1,0 +1,2 @@
+model,currency,assets,quarters,sample_start,sample_end,annualized_expected_return_pct,annualized_volatility_pct,sharpe_rf0,target_risk_contribution_pct,max_risk_contribution_gap_pp
+Long-only Equal Risk Contribution,THB,14,40,2017-02-28,2026-11-30,10.19791131,6.62565534,1.53915512,7.14285714,0.00000169

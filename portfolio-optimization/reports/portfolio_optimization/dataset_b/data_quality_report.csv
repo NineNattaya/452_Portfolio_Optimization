@@ -1,0 +1,6 @@
+dataset,asset,processed_duplicate_dates,source_duplicate_dates,source_first_date,source_last_date,source_daily_observations,source_missing_values_on_union_calendar,source_monthly_observations,missing_source_months_within_coverage,monthly_price_observations,monthly_return_observations,missing_monthly_returns,complete_dataset_return_observations,complete_dataset_return_start,complete_dataset_return_end,nonpositive_price_values,nonfinite_price_values,numeric_parse_errors,monthly_return_outliers,monthly_return_outlier_dates,max_abs_monthly_return,quality_status
+B,KT_PIF_A,0,0,2019-12-02,2026-11-30,1693,125,84,0,84,83,1,65,2021-07-31,2026-11-30,0,0,0,0,,0.15091236765037175,PASS
+B,KT_GEQ_A,0,0,2021-06-22,2026-11-30,1263,555,66,0,66,65,19,65,2021-07-31,2026-11-30,0,0,0,0,,0.09049171451454618,PASS
+B,KT_BOND,0,0,2019-12-02,2026-11-30,1578,240,84,0,84,83,1,65,2021-07-31,2026-11-30,0,0,0,0,,0.036597139994534955,PASS
+B,PVDKTFIX_1Y3Y,0,0,2019-12-02,2026-11-30,1693,125,84,0,84,83,1,65,2021-07-31,2026-11-30,0,0,0,0,,0.007948288245152035,PASS
+B,PVDKTSS,0,0,2019-12-02,2026-11-30,1693,125,84,0,84,83,1,65,2021-07-31,2026-11-30,0,0,0,0,,0.0018300729139577587,PASS

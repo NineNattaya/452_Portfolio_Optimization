@@ -1,0 +1,30 @@
+{
+  "risk_free_rate_annual": 0.0,
+  "periods_per_year": 12,
+  "rebalance_months": 3,
+  "outlier_abs_return_threshold": 0.5,
+  "backtest": {
+    "A": {
+      "train_months": 84,
+      "test_months": 12,
+      "step_months": 12
+    },
+    "B": {
+      "train_months": 36,
+      "test_months": 12,
+      "step_months": 12
+    }
+  },
+  "black_litterman": {
+    "risk_aversion": 2.5,
+    "tau": 0.05,
+    "views": {
+      "A": {},
+      "B": {}
+    },
+    "view_confidences": {
+      "A": {},
+      "B": {}
+    }
+  }
+}

@@ -1,0 +1,6 @@
+asset,prior_expected_return_annual,posterior_expected_return_annual,configured_view_annual,view_confidence,view_status
+KT_PIF_A,0.009043948031827165,0.009043948031827165,,,no additional views; neutral views equal the prior
+KT_GEQ_A,0.01316176215944359,0.01316176215944359,,,no additional views; neutral views equal the prior
+KT_BOND,0.0042913091204884605,0.0042913091204884605,,,no additional views; neutral views equal the prior
+PVDKTFIX_1Y3Y,0.0008246157316123497,0.0008246157316123497,,,no additional views; neutral views equal the prior
+PVDKTSS,0.000230333016596026,0.000230333016596026,,,no additional views; neutral views equal the prior

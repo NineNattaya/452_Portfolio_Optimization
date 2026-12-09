@@ -1,0 +1,15 @@
+asset,prior_expected_return_annual,posterior_expected_return_annual,configured_view_annual,view_confidence,view_status
+MSFT,0.05333611264704168,0.05333611264704168,,,no additional views; neutral views equal the prior
+AAPL,0.06221015661834617,0.06221015661834617,,,no additional views; neutral views equal the prior
+NVDA,0.12316608013160293,0.12316608013160293,,,no additional views; neutral views equal the prior
+GOOGL,0.0640260094036613,0.0640260094036613,,,no additional views; neutral views equal the prior
+AMZN,0.07885879084075083,0.07885879084075083,,,no additional views; neutral views equal the prior
+META,0.07740831363769991,0.07740831363769991,,,no additional views; neutral views equal the prior
+TSM,0.0717205954629484,0.0717205954629484,,,no additional views; neutral views equal the prior
+AVGO,0.07269444761194246,0.07269444761194246,,,no additional views; neutral views equal the prior
+JNJ,0.011760071350382113,0.011760071350382113,,,no additional views; neutral views equal the prior
+SHV,0.0004973549406214486,0.0004973549406214486,,,no additional views; neutral views equal the prior
+TLT,0.007800859811340149,0.007800859811340149,,,no additional views; neutral views equal the prior
+SCB_SP500,0.040617567838488904,0.040617567838488904,,,no additional views; neutral views equal the prior
+SCB_SET50,0.014733217497247042,0.014733217497247042,,,no additional views; neutral views equal the prior
+KT_GOLD,0.004329691666366062,0.004329691666366062,,,no additional views; neutral views equal the prior

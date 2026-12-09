@@ -1,0 +1,41 @@
+{
+  "datasets": {
+    "A": {
+      "name": "General Assets",
+      "assets": [
+        "MSFT",
+        "AAPL",
+        "NVDA",
+        "GOOGL",
+        "AMZN",
+        "META",
+        "TSM",
+        "AVGO",
+        "JNJ",
+        "SHV",
+        "TLT",
+        "SCB_SP500",
+        "SCB_SET50",
+        "KT_GOLD"
+      ],
+      "prices_file": "data/processed/daily/prices_daily_thb.csv",
+      "source_prices_file": "data/processed/daily/prices_daily_local_raw.csv",
+      "start_date": "2016-12-01",
+      "end_date": "2026-11-30"
+    },
+    "B": {
+      "name": "CMU Provident Fund",
+      "assets": [
+        "KT_PIF_A",
+        "KT_GEQ_A",
+        "KT_BOND",
+        "PVDKTFIX_1Y3Y",
+        "PVDKTSS"
+      ],
+      "prices_file": "data/processed/daily/prices_daily_thb.csv",
+      "source_prices_file": "data/processed/daily/prices_daily_local_raw.csv",
+      "start_date": "2019-12-01",
+      "end_date": "2026-11-30"
+    }
+  }
+}
