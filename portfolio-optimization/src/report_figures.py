@@ -16,6 +16,14 @@ ASSET_ORDER = [
 ]
 
 
+def get_asset_order(data: dict) -> list[str]:
+    """Keep the established asset order and append any additional dataset assets."""
+    assets = data["prices_quarterly"]["thb"].columns
+    return [asset for asset in ASSET_ORDER if asset in assets] + [
+        asset for asset in assets if asset not in ASSET_ORDER
+    ]
+
+
 def compute_asset_metrics(data: dict, currency: str) -> pd.DataFrame:
     """Compute core return, risk, Sharpe, and max drawdown metrics per asset."""
     meta = data["metadata"].set_index("asset")
@@ -23,7 +31,7 @@ def compute_asset_metrics(data: dict, currency: str) -> pd.DataFrame:
     returns_q = data["returns_quarterly"][currency]
 
     rows = []
-    for asset in ASSET_ORDER:
+    for asset in get_asset_order(data):
         p = prices_q[asset].dropna()
         r = returns_q[asset].dropna()
         wealth = pd.concat([pd.Series([1.0], index=[p.index[0]]), (1.0 + r).cumprod()])
@@ -39,6 +47,9 @@ def compute_asset_metrics(data: dict, currency: str) -> pd.DataFrame:
             {
                 "Asset": asset,
                 "Native": meta.loc[asset, "native_currency"],
+                "StartDate": p.index[0],
+                "EndDate": p.index[-1],
+                "Quarters": len(r),
                 "StartPrice": float(p.iloc[0]),
                 "EndPrice": float(p.iloc[-1]),
                 "TotalRet%": total_ret,
@@ -121,12 +132,16 @@ def generate_all_figures(
 
     cur = "thb" if currency == "both" else currency
     cur_label = cur.upper()
+    asset_order = get_asset_order(data)
     metrics = compute_asset_metrics(data, cur)
     metrics_thb = compute_asset_metrics(data, "thb")
     metrics_usd = compute_asset_metrics(data, "usd")
-    prices_q = data["prices_quarterly"][cur][ASSET_ORDER]
-    returns_q = data["returns_quarterly"][cur][ASSET_ORDER]
+    prices_q = data["prices_quarterly"][cur][asset_order]
+    returns_q = data["returns_quarterly"][cur][asset_order]
     fx_q = data["fx_quarterly"]
+    date_range = f"{prices_q.index[0]:%Y-%m-%d} -> {prices_q.index[-1]:%Y-%m-%d}"
+    chart_height = max(6.4, len(asset_order) * 0.38)
+    period_counts = metrics["Quarters"]
 
     saved: list[Path] = []
 
@@ -142,19 +157,20 @@ def generate_all_figures(
     fig, (ax1, ax2) = plt.subplots(
         2, 1, figsize=(13, 8.5), gridspec_kw={"height_ratios": [3.2, 1]}, sharex=True
     )
-    norm_prices = prices_q / prices_q.iloc[0] * 100.0
+    norm_prices = prices_q.div(prices_q.bfill().iloc[0]) * 100.0
     cmap = plt.get_cmap("tab20")
-    for idx, col in enumerate(ASSET_ORDER):
+    for idx, col in enumerate(asset_order):
         cagr = metrics.loc[col, "CAGR%"]
+        asset_growth = norm_prices[col].dropna()
         ax1.plot(
-            norm_prices.index,
-            norm_prices[col],
-            label=f"{col} ({cagr:+.1f}%/yr)",
+            asset_growth.index,
+            asset_growth,
+            label=f"{col} ({cagr:+.1f}%/yr, {period_counts.loc[col]}q)",
             linewidth=1.8,
             color=cmap(idx % 20),
         )
     ax1.set_yscale("log")
-    ax1.set_title(f"14 Assets Cumulative Growth (Base = 100, Log Scale, {cur_label})", fontsize=13, fontweight="bold")
+    ax1.set_title(f"{len(asset_order)} Assets Cumulative Growth (Base = 100, Log Scale, {cur_label})", fontsize=13, fontweight="bold")
     ax1.set_ylabel("Wealth Index (Log)")
     ax1.legend(loc="upper left", bbox_to_anchor=(1.01, 1.0), fontsize=8.5, frameon=True)
     ax1.grid(True, which="both", alpha=0.35)
@@ -166,26 +182,41 @@ def generate_all_figures(
     ax2.grid(True, alpha=0.35)
     _add_footer_formula(
         fig,
-        r"Formula: $\mathrm{Index}_t = (P_t / P_0) \times 100$,   $\mathrm{CAGR} = (P_{\mathrm{end}} / P_{\mathrm{start}})^{1/10} - 1$   (2016-12-01 to 2026-11-30)",
+        rf"Formula: $\mathrm{{Index}}_t = (P_t / P_0) \times 100$,   $\mathrm{{CAGR}} = (\prod(1+r_q))^{{4/N}} - 1$   ({date_range}; N varies by asset)",
     )
     save_fig(fig, f"01_normalized_growth_{cur}.png")
 
     # 2. Start -> End & Total Return (%)
-    fig, ax = plt.subplots(figsize=(11.5, 6.6))
+    fig, ax = plt.subplots(figsize=(11.5, chart_height))
     tr_sorted = metrics.sort_values("TotalRet%", ascending=True)
     tr_colors = ["#16a34a" if v >= 0 else "#dc2626" for v in tr_sorted["TotalRet%"]]
     bars = ax.barh(tr_sorted.index, tr_sorted["TotalRet%"], color=tr_colors, alpha=0.88)
     ax.axvline(0, color="#475569", linewidth=1)
-    ax.set_title(f"10-Year Total Return & Start -> End Prices ({cur_label}: 2016-12-01 -> 2026-11-30)", fontsize=12.5, fontweight="bold")
-    ax.set_xlabel("Total Return (%)")
-    ax.set_xlim(-300, tr_sorted["TotalRet%"].max() * 1.32)
+    ax.set_xscale("symlog", linthresh=10)
+    ax.set_title(f"Total Return & Start -> End Prices ({cur_label}, asset-specific windows)", fontsize=12.5, fontweight="bold")
+    ax.set_xlabel("Total Return (%) — symmetric log scale")
+    ax.set_xlim(
+        min(tr_sorted["TotalRet%"].min() * 1.5, -150),
+        max(tr_sorted["TotalRet%"].max() * 2.0, 100),
+    )
+    ax.set_xticks([-100, -10, 0, 10, 100, 1_000, 10_000])
+    ax.set_xticklabels(["-100", "-10", "0", "10", "100", "1,000", "10,000"])
     for bar, asset in zip(bars, tr_sorted.index):
         w = bar.get_width()
         s_p = tr_sorted.loc[asset, "StartPrice"]
         e_p = tr_sorted.loc[asset, "EndPrice"]
-        label_txt = f"{w:+,.1f}%  ({s_p:,.1f} -> {e_p:,.1f})"
-        x_pos = max(w, 0.0) + 90
-        ax.text(x_pos, bar.get_y() + bar.get_height() / 2, label_txt, va="center", ha="left", fontsize=8.3, color="#1e293b")
+        periods = int(tr_sorted.loc[asset, "Quarters"])
+        label_txt = f"{w:+,.1f}%  ({periods}q, {s_p:,.1f} -> {e_p:,.1f})"
+        ax.annotate(
+            label_txt,
+            (w if w >= 0 else 0, bar.get_y() + bar.get_height() / 2),
+            xytext=(6, 0),
+            textcoords="offset points",
+            va="center",
+            ha="left",
+            fontsize=8.3,
+            color="#1e293b",
+        )
     _add_footer_formula(
         fig,
         r"Formula: $\mathrm{Total\ Return\ (\%)} = (P_{\mathrm{end}} / P_{\mathrm{start}} - 1) \times 100$   (numbers show Start -> End price)",
@@ -193,12 +224,12 @@ def generate_all_figures(
     save_fig(fig, f"02_total_return_{cur}.png")
 
     # 3. CAGR (% per year)
-    fig, ax = plt.subplots(figsize=(10.5, 6.4))
+    fig, ax = plt.subplots(figsize=(10.5, chart_height))
     cagr_sorted = metrics.sort_values("CAGR%", ascending=True)
     cagr_colors = ["#2563eb" if v >= 0 else "#dc2626" for v in cagr_sorted["CAGR%"]]
     bars = ax.barh(cagr_sorted.index, cagr_sorted["CAGR%"], color=cagr_colors, alpha=0.88)
     ax.axvline(0, color="#475569", linewidth=1)
-    ax.set_title(f"Compound Annual Growth Rate: CAGR ({cur_label}, 10 Years)", fontsize=13, fontweight="bold")
+    ax.set_title(f"Compound Annual Growth Rate: CAGR ({cur_label}, asset-specific windows)", fontsize=13, fontweight="bold")
     ax.set_xlabel("CAGR (% per year)")
     ax.set_xlim(min(cagr_sorted["CAGR%"].min() - 8, -9), cagr_sorted["CAGR%"].max() * 1.18)
     for bar in bars:
@@ -206,15 +237,20 @@ def generate_all_figures(
         ax.text(w + (0.7 if w >= 0 else -0.7), bar.get_y() + bar.get_height() / 2, f"{w:+.2f}%", va="center", ha="left" if w >= 0 else "right", fontsize=8.5, fontweight="bold")
     _add_footer_formula(
         fig,
-        r"Formula: $\mathrm{CAGR} = \left(\prod_{t=1}^{40}(1+r_q)\right)^{4/40} - 1 = (P_{\mathrm{end}} / P_{\mathrm{start}})^{1/10} - 1$",
+        r"Formula: $\mathrm{CAGR} = \left(\prod_{t=1}^{N}(1+r_q)\right)^{4/N} - 1$   (N varies by asset)",
     )
     save_fig(fig, f"03_cagr_{cur}.png")
 
     # 4. Return Rate & Quarterly Return Distribution (Boxplot + Mean)
-    fig, ax = plt.subplots(figsize=(11.5, 6.8))
+    fig, ax = plt.subplots(figsize=(11.5, chart_height))
     dist_order = metrics.sort_values("AnnMean%", ascending=True).index
     q_pct = returns_q[dist_order] * 100.0
-    bp = ax.boxplot([q_pct[a].values for a in dist_order], vert=False, patch_artist=True, tick_labels=list(dist_order))
+    bp = ax.boxplot(
+        [q_pct[a].dropna().values for a in dist_order],
+        vert=False,
+        patch_artist=True,
+        tick_labels=list(dist_order),
+    )
     for patch in bp["boxes"]:
         patch.set_facecolor("#bae6fd")
         patch.set_edgecolor("#0284c7")
@@ -236,7 +272,7 @@ def generate_all_figures(
     save_fig(fig, f"04_return_distribution_{cur}.png")
 
     # 5. Risk & Volatility (Annualized Volatility %)
-    fig, ax = plt.subplots(figsize=(10.5, 6.4))
+    fig, ax = plt.subplots(figsize=(10.5, chart_height))
     vol_sorted = metrics.sort_values("AnnVol%", ascending=True)
     vol_colors = ["#16a34a" if v < 15 else "#f59e0b" if v < 30 else "#dc2626" for v in vol_sorted["AnnVol%"]]
     bars = ax.barh(vol_sorted.index, vol_sorted["AnnVol%"], color=vol_colors, alpha=0.88)
@@ -248,7 +284,7 @@ def generate_all_figures(
         ax.text(w + 0.7, bar.get_y() + bar.get_height() / 2, f"{w:.2f}%", va="center", ha="left", fontsize=8.5, fontweight="bold")
     _add_footer_formula(
         fig,
-        r"Formula: $\sigma_{\mathrm{ann}} = \sqrt{\frac{1}{N-1}\sum_{t=1}^{N}(r_q - \bar{r})^2} \times \sqrt{4}$   (N = 40 quarters)",
+        r"Formula: $\sigma_{\mathrm{ann}} = \sqrt{\frac{1}{N-1}\sum_{t=1}^{N}(r_q - \bar{r})^2} \times \sqrt{4}$   (N varies by asset)",
     )
     save_fig(fig, f"05_volatility_{cur}.png")
 
@@ -257,7 +293,7 @@ def generate_all_figures(
     colors = ["#2563eb" if n == "USD" else "#d97706" for n in metrics["Native"]]
     ax.scatter(metrics["AnnVol%"], metrics["CAGR%"], s=130, c=colors, alpha=0.85, edgecolors="white", linewidth=1.2)
     offsets = {"GOOGL": (-3.2, 1.4), "AMZN": (0.7, -1.2), "TSM": (0.7, 1.1), "AAPL": (0.7, -1.2)}
-    for asset in ASSET_ORDER:
+    for asset in asset_order:
         dx, dy = offsets.get(asset, (0.6, 0.0))
         ax.annotate(asset, (metrics.loc[asset, "AnnVol%"] + dx, metrics.loc[asset, "CAGR%"] + dy), fontsize=9, va="center")
     ax.axhline(0, color="#64748b", linestyle="--", linewidth=1)
@@ -269,12 +305,12 @@ def generate_all_figures(
     ax.legend(frameon=True)
     _add_footer_formula(
         fig,
-        r"Formula: $\sigma_{\mathrm{ann}} = \mathrm{SD}(r_q) \times \sqrt{4}$,   $\mathrm{CAGR} = (\prod(1+r_q))^{4/40} - 1$",
+        r"Formula: $\sigma_{\mathrm{ann}} = \mathrm{SD}(r_q) \times \sqrt{4}$,   $\mathrm{CAGR} = (\prod(1+r_q))^{4/N} - 1$   (N varies by asset)",
     )
     save_fig(fig, f"06_risk_return_{cur}.png")
 
     # 7. Risk-Adjusted Return (Sharpe Ratio)
-    fig, ax = plt.subplots(figsize=(10.5, 6.4))
+    fig, ax = plt.subplots(figsize=(10.5, chart_height))
     sr_sorted = metrics.sort_values("Sharpe", ascending=True)
     sr_colors = ["#2563eb" if v >= 1.0 else "#0ea5e9" if v >= 0.5 else "#64748b" if v >= 0 else "#dc2626" for v in sr_sorted["Sharpe"]]
     bars = ax.barh(sr_sorted.index, sr_sorted["Sharpe"], color=sr_colors, alpha=0.88)
@@ -292,7 +328,7 @@ def generate_all_figures(
     save_fig(fig, f"07_sharpe_ratio_{cur}.png")
 
     # 8. Max Drawdown Comparison
-    fig, ax = plt.subplots(figsize=(10.5, 6.4))
+    fig, ax = plt.subplots(figsize=(10.5, chart_height))
     dd_sorted = metrics["MaxDD%"].sort_values()
     bar_colors = ["#dc2626" if v <= -35 else "#f59e0b" if v <= -20 else "#16a34a" for v in dd_sorted.values]
     bars = ax.barh(dd_sorted.index, dd_sorted.values, color=bar_colors, alpha=0.88)
@@ -310,28 +346,28 @@ def generate_all_figures(
 
     # 9. Correlation Heatmap
     corr = returns_q.corr()
-    fig, ax = plt.subplots(figsize=(10.5, 8.8))
+    fig, ax = plt.subplots(figsize=(max(10.5, len(asset_order) * 0.58), max(8.8, len(asset_order) * 0.5)))
     ax.grid(False)
     im = ax.imshow(corr.values, cmap="RdBu_r", vmin=-1.0, vmax=1.0)
-    ax.set_xticks(range(len(ASSET_ORDER)))
-    ax.set_yticks(range(len(ASSET_ORDER)))
-    ax.set_xticklabels(ASSET_ORDER, rotation=45, ha="right", fontsize=9)
-    ax.set_yticklabels(ASSET_ORDER, fontsize=9)
-    for i in range(len(ASSET_ORDER)):
-        for j in range(len(ASSET_ORDER)):
+    ax.set_xticks(range(len(asset_order)))
+    ax.set_yticks(range(len(asset_order)))
+    ax.set_xticklabels(asset_order, rotation=45, ha="right", fontsize=9)
+    ax.set_yticklabels(asset_order, fontsize=9)
+    for i in range(len(asset_order)):
+        for j in range(len(asset_order)):
             val = corr.iloc[i, j]
             txt_color = "white" if abs(val) > 0.55 else "#1e293b"
             ax.text(j, i, f"{val:.2f}", ha="center", va="center", color=txt_color, fontsize=7.8)
     fig.colorbar(im, ax=ax, fraction=0.046, pad=0.04)
-    ax.set_title(f"Quarterly Return Correlation Matrix ({cur_label})", fontsize=13, fontweight="bold")
+    ax.set_title(f"Quarterly Return Correlation Matrix ({cur_label}, pairwise overlaps)", fontsize=13, fontweight="bold")
     _add_footer_formula(
         fig,
-        r"Formula: $\rho_{ij} = \mathrm{Cov}(r_i, r_j) / (\sigma_i \sigma_j)$   |   Portfolio Variance: $\sigma_p^2 = \mathbf{w}^T \Sigma \mathbf{w}$",
+        r"Formula: $\rho_{ij} = \mathrm{Cov}(r_i, r_j) / (\sigma_i \sigma_j)$   |   Pairwise complete quarters; sample windows vary by pair",
     )
     save_fig(fig, f"09_correlation_{cur}.png")
 
     # 10. Currency / FX Impact (THB vs USD)
-    fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(13.2, 6.8), sharey=True)
+    fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(13.2, chart_height), sharey=True)
     order_fx = metrics_thb.sort_values("CAGR%", ascending=True).index
     y_pos = np.arange(len(order_fx))
     h = 0.36
@@ -370,18 +406,32 @@ def generate_all_figures(
     )
     save_fig(fig, "10_fx_impact_thb_vs_usd.png", tight_rect=(0, 0.05, 1, 0.94))
 
-    # 11. Portfolio Optimization Preview (Efficient Frontier)
-    ef = _solve_efficient_frontier(returns_q)
+    # Portfolio metrics must use one shared history window for all assets.
+    common_returns = returns_q.dropna()
+    common_start = common_returns.index[0].strftime("%Y-%m-%d")
+    common_end = common_returns.index[-1].strftime("%Y-%m-%d")
+    common_metrics = pd.DataFrame(
+        {
+            "AnnMean%": common_returns.mean() * 4.0 * 100.0,
+            "AnnVol%": common_returns.std(ddof=1) * np.sqrt(4.0) * 100.0,
+        }
+    )
+    ef = _solve_efficient_frontier(common_returns)
     fig, ax = plt.subplots(figsize=(10.5, 6.8))
     ax.plot(ef["ef_vols"], ef["ef_rets"], color="#0284c7", linewidth=2.6, label="Efficient Frontier (Long-Only)")
-    ax.scatter(metrics["AnnVol%"], metrics["AnnMean%"], s=90, c="#64748b", alpha=0.75, label="14 Individual Assets")
-    for a in ASSET_ORDER:
+    ax.scatter(common_metrics["AnnVol%"], common_metrics["AnnMean%"], s=90, c="#64748b", alpha=0.75, label=f"{len(asset_order)} Individual Assets")
+    for a in asset_order:
         dx, dy = offsets.get(a, (0.6, 0.0))
-        ax.annotate(a, (metrics.loc[a, "AnnVol%"] + dx, metrics.loc[a, "AnnMean%"] + dy), fontsize=8.5, color="#334155", va="center")
+        ax.annotate(a, (common_metrics.loc[a, "AnnVol%"] + dx, common_metrics.loc[a, "AnnMean%"] + dy), fontsize=8.5, color="#334155", va="center")
     ax.scatter(*ef["gmvp"][:2], s=180, marker="D", c="#16a34a", edgecolors="black", zorder=5, label=f"GMVP (Vol {ef['gmvp'][0]:.1f}%, Ret {ef['gmvp'][1]:.1f}%, SR {ef['gmvp'][2]:.2f})")
     ax.scatter(*ef["sharpe"][:2], s=230, marker="*", c="#f59e0b", edgecolors="black", zorder=6, label=f"Max Sharpe (Vol {ef['sharpe'][0]:.1f}%, Ret {ef['sharpe'][1]:.1f}%, SR {ef['sharpe'][2]:.2f})")
-    ax.scatter(*ef["eq"][:2], s=140, marker="s", c="#7c3aed", edgecolors="black", zorder=5, label=f"Equal Weight 1/14 (Vol {ef['eq'][0]:.1f}%, Ret {ef['eq'][1]:.1f}%, SR {ef['eq'][2]:.2f})")
-    ax.set_title(f"Portfolio Optimization: Efficient Frontier ({cur_label}, Long-Only)", fontsize=13, fontweight="bold")
+    ax.scatter(*ef["eq"][:2], s=140, marker="s", c="#7c3aed", edgecolors="black", zorder=5, label=f"Equal Weight 1/{len(asset_order)} (Vol {ef['eq'][0]:.1f}%, Ret {ef['eq'][1]:.1f}%, SR {ef['eq'][2]:.2f})")
+    ax.set_title(
+        f"Portfolio Optimization: Efficient Frontier ({cur_label}, Long-Only, "
+        f"Common Period {common_start} -> {common_end})",
+        fontsize=13,
+        fontweight="bold",
+    )
     ax.set_xlabel("Portfolio Volatility (% per year)")
     ax.set_ylabel("Portfolio Expected Return (% per year)")
     ax.legend(loc="upper left", fontsize=8.8, frameon=True)

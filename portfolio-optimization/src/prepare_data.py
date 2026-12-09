@@ -1,4 +1,4 @@
-"""Extract 14-asset Excel data, apply USD/THB FX conversion, and build 3-month quarterly datasets."""
+"""Extract asset data, apply USD/THB FX conversion, and build quarterly datasets."""
 
 from __future__ import annotations
 
@@ -11,14 +11,25 @@ import numpy as np
 import pandas as pd
 
 
-DEFAULT_EXCEL_PATH = Path(r"D:\Work\229452 - research of ds\stock_data_10years.xlsx")
 PROJECT_ROOT = Path(__file__).resolve().parent.parent
 RAW_DIR = PROJECT_ROOT / "data" / "raw"
+DEFAULT_EXCEL_PATH = RAW_DIR / "stock_data_10years.xlsx"
 DAILY_DIR = PROJECT_ROOT / "data" / "processed" / "daily"
 QUARTERLY_DIR = PROJECT_ROOT / "data" / "processed" / "quarterly"
 
 USD_ASSETS = ["MSFT", "AAPL", "NVDA", "GOOGL", "AMZN", "META", "TSM", "AVGO", "JNJ", "SHV", "TLT"]
 THB_ASSETS = ["SCB_SP500", "SCB_SET50", "KT_GOLD"]
+EXTENDED_HISTORY_ASSETS = [
+    "KT_PIF_A",
+    "KT_GEQ_A",
+    "KT_BOND",
+    "PVDKTFIX_1Y3Y",
+    "PVDKTSS",
+]
+CORE_START_DATE = pd.Timestamp("2016-12-01")
+EXTENDED_START_DATE = pd.Timestamp("2019-12-01")
+DATA_END_DATE = pd.Timestamp("2026-12-01")
+QUARTERLY_END_DATE = pd.Timestamp("2026-11-30")
 
 
 def parse_sheet(excel_path: Path, sheet_name: str) -> tuple[pd.Series, dict]:
@@ -97,19 +108,65 @@ def fetch_usdthb_daily(cache_path: Path, refresh: bool = False) -> pd.Series:
     return fx
 
 
-def build_quarterly_prices(daily_prices: pd.DataFrame) -> pd.DataFrame:
-    """Resample daily prices into 40 complete 3-month periods (QE-NOV) anchored at 2016-12-01.
+def build_quarterly_prices(
+    daily_prices: pd.DataFrame,
+    anchor_prices: pd.DataFrame | None = None,
+) -> pd.DataFrame:
+    """Resample prices on QE-NOV, preserving each asset's configured start date.
 
     Uses the last trading observation in each 3-month bucket (Feb, May, Aug, Nov)
-    so period-over-period percentage changes equal exact 3-month holding returns.
+    so period-over-period percentage changes equal 3-month holding returns. Assets
+    with a later start receive their own anchor row rather than shortening all history.
     """
-    # Anchor row: 2016-12-01 (initial investment date)
-    anchor = daily_prices.loc[[daily_prices.index.min()]].copy()
-    # Resample on QE-NOV (ends Feb, May, Aug, Nov); filter up to 2026-11-30 (complete 40th quarter)
-    clipped = daily_prices.loc[: "2026-11-30"]
+    if anchor_prices is None:
+        anchor_prices = daily_prices
+
+    clipped = daily_prices.loc[:QUARTERLY_END_DATE]
     q_ends = clipped.resample("QE-NOV").last()
-    quarterly = pd.concat([anchor, q_ends], axis=0)
-    quarterly = quarterly[~quarterly.index.duplicated(keep="first")].sort_index()
+    anchors = pd.DataFrame(index=pd.DatetimeIndex([], name="Date"), columns=daily_prices.columns)
+
+    for asset in daily_prices.columns:
+        requested_start = (
+            EXTENDED_START_DATE if asset in EXTENDED_HISTORY_ASSETS else CORE_START_DATE
+        )
+        available = anchor_prices.loc[:requested_start, asset].dropna()
+
+        if not available.empty:
+            start_price = available.iloc[-1]
+            if requested_start == CORE_START_DATE:
+                start_date = requested_start
+            else:
+                prior_quarter_ends = q_ends.index[q_ends.index < requested_start]
+                if prior_quarter_ends.empty:
+                    raise ValueError(
+                        f"No quarterly anchor available before {requested_start:%Y-%m-%d}."
+                    )
+                start_date = prior_quarter_ends[-1]
+        else:
+            first_available = daily_prices[asset].first_valid_index()
+            if first_available is None:
+                raise ValueError(f"No price data available for asset '{asset}'.")
+            full_quarter_starts = q_ends.index[
+                (q_ends.index >= first_available) & q_ends[asset].notna()
+            ]
+            if full_quarter_starts.empty:
+                raise ValueError(
+                    f"No complete quarterly price available for asset '{asset}' "
+                    f"after {first_available:%Y-%m-%d}."
+                )
+            start_date = full_quarter_starts[0]
+            start_price = q_ends.loc[start_date, asset]
+
+        q_ends.loc[q_ends.index < start_date, asset] = np.nan
+        if start_date in q_ends.index:
+            q_ends.loc[start_date, asset] = start_price
+        else:
+            if start_date not in anchors.index:
+                anchors.loc[start_date] = np.nan
+            anchors.loc[start_date, asset] = start_price
+
+    quarterly = pd.concat([anchors, q_ends], axis=0)
+    quarterly = quarterly.groupby(level=0, sort=True).first()
     quarterly.index.name = "Date"
     return quarterly
 
@@ -125,8 +182,8 @@ def summarize_quarterly(returns_q: pd.DataFrame, currency_label: str) -> pd.Data
         mean_ann = float(r.mean() * periods_per_year)
         vol_ann = float(r.std(ddof=1) * np.sqrt(periods_per_year))
         sharpe_rf0 = float(mean_ann / vol_ann) if vol_ann > 0 else np.nan
-        running_max = cum.cummax()
-        max_dd = float((cum / running_max - 1.0).min())
+        wealth = pd.concat([pd.Series([1.0]), cum.reset_index(drop=True)])
+        max_dd = float((wealth / wealth.cummax() - 1.0).min())
         rows.append(
             {
                 "asset": col,
@@ -149,7 +206,7 @@ def run_pipeline(excel_path: Path, refresh_fx: bool = False) -> None:
     for folder in (RAW_DIR, DAILY_DIR, QUARTERLY_DIR):
         folder.mkdir(parents=True, exist_ok=True)
 
-    # 1. Extract all 14 sheets
+    # 1. Extract all workbook sheets
     workbook = pd.ExcelFile(excel_path)
     series_list = []
     meta_rows = []
@@ -161,15 +218,24 @@ def run_pipeline(excel_path: Path, refresh_fx: bool = False) -> None:
     prices_local_raw = pd.concat(series_list, axis=1).sort_index()
     prices_local_raw.index.name = "Date"
 
-    # 2. Fetch USD/THB FX and align to union calendar (forward-fill holidays)
+    # 2. Limit the analysis window but retain source prices for pre-start anchors.
+    source_window = prices_local_raw.loc[CORE_START_DATE:DATA_END_DATE]
+    prices_daily_unmasked = source_window.ffill()
+    prices_daily_local = prices_daily_unmasked.copy()
+    extended_columns = [
+        asset for asset in EXTENDED_HISTORY_ASSETS if asset in prices_daily_local.columns
+    ]
+    prices_daily_local.loc[
+        prices_daily_local.index < EXTENDED_START_DATE, extended_columns
+    ] = np.nan
+
+    # 3. Fetch USD/THB FX and align to union calendar (forward-fill holidays)
     fx_raw = fetch_usdthb_daily(RAW_DIR / "usdthb_daily.csv", refresh=refresh_fx)
-    union_index = prices_local_raw.index
+    union_index = prices_daily_unmasked.index
     fx_aligned = fx_raw.reindex(union_index).ffill().bfill()
     fx_aligned.name = "USDTHB"
 
-    prices_daily_local = prices_local_raw.ffill().dropna()
-
-    # 3. Convert to both THB and USD
+    # 4. Convert to both THB and USD, keeping the original prices for anchor rows.
     prices_daily_thb = prices_daily_local.copy()
     for col in USD_ASSETS:
         prices_daily_thb[col] = prices_daily_thb[col] * fx_aligned.loc[prices_daily_thb.index]
@@ -178,23 +244,34 @@ def run_pipeline(excel_path: Path, refresh_fx: bool = False) -> None:
     for col in THB_ASSETS:
         prices_daily_usd[col] = prices_daily_usd[col] / fx_aligned.loc[prices_daily_usd.index]
 
+    anchor_prices_thb = prices_daily_unmasked.copy()
+    for col in USD_ASSETS:
+        anchor_prices_thb[col] = (
+            anchor_prices_thb[col] * fx_aligned.loc[anchor_prices_thb.index]
+        )
+
+    anchor_prices_usd = prices_daily_unmasked.copy()
+    for col in THB_ASSETS:
+        anchor_prices_usd[col] = (
+            anchor_prices_usd[col] / fx_aligned.loc[anchor_prices_usd.index]
+        )
+
     # Save daily outputs
     prices_local_raw.to_csv(DAILY_DIR / "prices_daily_local_raw.csv", date_format="%Y-%m-%d")
     prices_daily_local.to_csv(DAILY_DIR / "prices_daily_local.csv", date_format="%Y-%m-%d")
     prices_daily_thb.to_csv(DAILY_DIR / "prices_daily_thb.csv", date_format="%Y-%m-%d")
     prices_daily_usd.to_csv(DAILY_DIR / "prices_daily_usd.csv", date_format="%Y-%m-%d")
     fx_aligned.loc[prices_daily_local.index].to_csv(DAILY_DIR / "fx_usdthb_daily.csv", date_format="%Y-%m-%d")
-    pd.DataFrame(meta_rows).to_csv(DAILY_DIR / "asset_metadata.csv", index=False)
 
-    # 4. Resample to 3-month quarterly prices & returns (QE-NOV: 40 full quarters)
-    q_prices_thb = build_quarterly_prices(prices_daily_thb)
-    q_prices_usd = build_quarterly_prices(prices_daily_usd)
-    q_prices_local = build_quarterly_prices(prices_daily_local)
+    # 5. Resample to quarterly prices and returns; preserve each asset's start.
+    q_prices_thb = build_quarterly_prices(prices_daily_thb, anchor_prices_thb)
+    q_prices_usd = build_quarterly_prices(prices_daily_usd, anchor_prices_usd)
+    q_prices_local = build_quarterly_prices(prices_daily_local, prices_daily_unmasked)
     q_fx = build_quarterly_prices(fx_aligned.to_frame())
 
-    q_returns_thb = q_prices_thb.pct_change().dropna()
-    q_returns_usd = q_prices_usd.pct_change().dropna()
-    q_returns_local = q_prices_local.pct_change().dropna()
+    q_returns_thb = q_prices_thb.pct_change(fill_method=None).dropna(how="all")
+    q_returns_usd = q_prices_usd.pct_change(fill_method=None).dropna(how="all")
+    q_returns_local = q_prices_local.pct_change(fill_method=None).dropna(how="all")
 
     q_prices_thb.to_csv(QUARTERLY_DIR / "prices_quarterly_thb.csv", date_format="%Y-%m-%d")
     q_prices_usd.to_csv(QUARTERLY_DIR / "prices_quarterly_usd.csv", date_format="%Y-%m-%d")
@@ -205,12 +282,24 @@ def run_pipeline(excel_path: Path, refresh_fx: bool = False) -> None:
     q_returns_usd.to_csv(QUARTERLY_DIR / "returns_quarterly_usd.csv", date_format="%Y-%m-%d")
     q_returns_local.to_csv(QUARTERLY_DIR / "returns_quarterly_local.csv", date_format="%Y-%m-%d")
 
+    metadata_df = pd.DataFrame(meta_rows).set_index("asset")
+    for asset in metadata_df.index:
+        requested_start = (
+            EXTENDED_START_DATE
+            if asset in EXTENDED_HISTORY_ASSETS
+            else CORE_START_DATE
+        )
+        metadata_df.loc[asset, "requested_start_date"] = requested_start.strftime("%Y-%m-%d")
+        metadata_df.loc[asset, "analysis_start_date"] = q_prices_local[asset].first_valid_index().strftime("%Y-%m-%d")
+        metadata_df.loc[asset, "analysis_end_date"] = q_prices_local[asset].last_valid_index().strftime("%Y-%m-%d")
+    metadata_df.reset_index().to_csv(DAILY_DIR / "asset_metadata.csv", index=False)
+
     stats_thb = summarize_quarterly(q_returns_thb, "THB")
     stats_usd = summarize_quarterly(q_returns_usd, "USD")
     stats_all = pd.concat([stats_thb, stats_usd], ignore_index=True)
     stats_all.to_csv(QUARTERLY_DIR / "summary_stats_quarterly.csv", index=False)
 
-    print(f"Daily union range : {prices_daily_local.index.min().date()} -> {prices_daily_local.index.max().date()} ({len(prices_daily_local)} rows)")
+    print(f"Daily analysis range: {prices_daily_local.index.min().date()} -> {prices_daily_local.index.max().date()} ({len(prices_daily_local)} rows)")
     print(f"Quarterly prices  : {q_prices_thb.shape} ({q_prices_thb.index.min().date()} -> {q_prices_thb.index.max().date()})")
     print(f"Quarterly returns : {q_returns_thb.shape} ({q_returns_thb.index.min().date()} -> {q_returns_thb.index.max().date()})")
     print(f"USD/THB range     : {q_fx['USDTHB'].iloc[0]:.3f} ({q_fx.index[0].date()}) -> {q_fx['USDTHB'].iloc[-1]:.3f} ({q_fx.index[-1].date()})")
