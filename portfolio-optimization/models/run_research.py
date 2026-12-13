@@ -28,13 +28,16 @@ from models.common.metrics import (
     validate_weights,
 )
 from models.common.registry import (
+    EQUAL_WEIGHT_BENCHMARK,
     MODEL_NAMES,
     build_allocators,
     full_sample_black_litterman,
 )
 from models.common.reporting import (
     build_performance_ranking,
+    generate_portfolio_dashboard,
     save_allocation_figure,
+    save_benchmark_figures,
     save_backtest_figures,
     save_performance_ranking_figure,
 )
@@ -82,7 +85,20 @@ def _save_full_sample_weights(
         rows.append(contributions)
 
     weights_table = pd.concat(rows, ignore_index=True)
-    weights_table.to_csv(output_dir / "portfolio_weights.csv", index=False)
+    benchmark_weights = weights_table.loc[
+        weights_table["model"].eq(EQUAL_WEIGHT_BENCHMARK)
+    ]
+    model_weights = weights_table.loc[
+        ~weights_table["model"].eq(EQUAL_WEIGHT_BENCHMARK)
+    ]
+    model_weights.to_csv(output_dir / "portfolio_weights.csv", index=False)
+    benchmark_weights.to_csv(
+        output_dir / "benchmark_portfolio_weights.csv", index=False
+    )
+    save_allocation_figure(
+        benchmark_weights,
+        output_dir / "benchmark_portfolio_allocation.png",
+    )
     if posterior_fit is not None:
         views = research_config.black_litterman_views.get(dataset_key, {})
         confidences = research_config.black_litterman_view_confidences.get(
@@ -109,7 +125,7 @@ def _save_full_sample_weights(
         posterior_table.to_csv(
             output_dir / "black_litterman_returns.csv", index=False
         )
-    return weights_table
+    return model_weights
 
 
 def _save_backtest_outputs(
@@ -121,42 +137,92 @@ def _save_backtest_outputs(
     backtest_config: BacktestConfig,
     output_dir: Path,
 ) -> pd.DataFrame:
-    metrics_rows: list[dict[str, object]] = []
-    equity_curve = (1.0 + backtest_returns).cumprod()
-    drawdowns = pd.DataFrame(
+    if EQUAL_WEIGHT_BENCHMARK not in backtest_returns.columns:
+        raise ValueError(
+            f"Backtest returns are missing {EQUAL_WEIGHT_BENCHMARK!r}."
+        )
+
+    benchmark_returns = backtest_returns[[EQUAL_WEIGHT_BENCHMARK]]
+    model_returns = backtest_returns.drop(columns=EQUAL_WEIGHT_BENCHMARK)
+    benchmark_rebalance_weights = rebalance_weights.loc[
+        rebalance_weights["strategy"].eq(EQUAL_WEIGHT_BENCHMARK)
+    ]
+    model_rebalance_weights = rebalance_weights.loc[
+        ~rebalance_weights["strategy"].eq(EQUAL_WEIGHT_BENCHMARK)
+    ]
+
+    def build_metrics(returns: pd.DataFrame) -> pd.DataFrame:
+        metrics_rows: list[dict[str, object]] = []
+        for strategy in returns.columns:
+            strategy_metrics = performance_metrics(
+                returns[strategy],
+                risk_free_rate_annual=research_config.risk_free_rate_annual,
+                periods_per_year=research_config.periods_per_year,
+            )
+            metrics_rows.append(
+                {
+                    "dataset": dataset_key,
+                    "dataset_name": dataset_name,
+                    "strategy": strategy,
+                    "test_start": returns.index.min().strftime("%Y-%m-%d"),
+                    "test_end": returns.index.max().strftime("%Y-%m-%d"),
+                    "risk_free_rate_annual": research_config.risk_free_rate_annual,
+                    "train_months": backtest_config.train_months,
+                    "test_months_per_fold": backtest_config.test_months,
+                    "step_months": backtest_config.step_months,
+                    "rebalance_months": research_config.rebalance_months,
+                    **strategy_metrics,
+                }
+            )
+        return pd.DataFrame(metrics_rows)
+
+    benchmark_equity_curve = (1.0 + benchmark_returns).cumprod()
+    benchmark_drawdowns = pd.DataFrame(
         {
-            strategy: drawdown_series(backtest_returns[strategy])
-            for strategy in backtest_returns.columns
+            strategy: drawdown_series(benchmark_returns[strategy])
+            for strategy in benchmark_returns.columns
         }
     )
+    benchmark_metrics = build_metrics(benchmark_returns)
+    benchmark_returns.to_csv(
+        output_dir / "benchmark_monthly_backtest_returns.csv",
+        index_label="Date",
+    )
+    benchmark_equity_curve.to_csv(
+        output_dir / "benchmark_equity_curve.csv",
+        index_label="Date",
+    )
+    benchmark_drawdowns.to_csv(
+        output_dir / "benchmark_drawdown.csv",
+        index_label="Date",
+    )
+    benchmark_rebalance_weights.to_csv(
+        output_dir / "benchmark_rebalance_weights.csv",
+        index=False,
+    )
+    benchmark_metrics.to_csv(
+        output_dir / "benchmark_performance_metrics.csv",
+        index=False,
+    )
+    save_benchmark_figures(
+        benchmark_equity_curve,
+        benchmark_drawdowns,
+        output_dir,
+    )
 
-    for strategy in backtest_returns.columns:
-        strategy_metrics = performance_metrics(
-            backtest_returns[strategy],
-            risk_free_rate_annual=research_config.risk_free_rate_annual,
-            periods_per_year=research_config.periods_per_year,
-        )
-        metrics_rows.append(
-            {
-                "dataset": dataset_key,
-                "dataset_name": dataset_name,
-                "strategy": strategy,
-                "test_start": backtest_returns.index.min().strftime("%Y-%m-%d"),
-                "test_end": backtest_returns.index.max().strftime("%Y-%m-%d"),
-                "risk_free_rate_annual": research_config.risk_free_rate_annual,
-                "train_months": backtest_config.train_months,
-                "test_months_per_fold": backtest_config.test_months,
-                "step_months": backtest_config.step_months,
-                "rebalance_months": research_config.rebalance_months,
-                **strategy_metrics,
-            }
-        )
-    metrics = pd.DataFrame(metrics_rows)
+    equity_curve = (1.0 + model_returns).cumprod()
+    drawdowns = pd.DataFrame(
+        {
+            strategy: drawdown_series(model_returns[strategy])
+            for strategy in model_returns.columns
+        }
+    )
+    metrics = build_metrics(model_returns)
 
-    backtest_returns.to_csv(output_dir / "monthly_backtest_returns.csv", index_label="Date")
+    model_returns.to_csv(output_dir / "monthly_backtest_returns.csv", index_label="Date")
     equity_curve.to_csv(output_dir / "equity_curve.csv", index_label="Date")
     drawdowns.to_csv(output_dir / "drawdown.csv", index_label="Date")
-    rebalance_weights.to_csv(output_dir / "rebalance_weights.csv", index=False)
+    model_rebalance_weights.to_csv(output_dir / "rebalance_weights.csv", index=False)
     metrics.to_csv(output_dir / "performance_metrics.csv", index=False)
     metrics.to_csv(output_dir / "model_comparison.csv", index=False)
     ranking = build_performance_ranking(metrics)
@@ -234,6 +300,8 @@ def run_research(
         output_dir,
     )
     save_allocation_figure(weights_table, output_dir / "portfolio_allocation.png")
+    dashboard_path = generate_portfolio_dashboard(output_dir.parent)
+    LOGGER.info("Updated portfolio results dashboard at %s", dashboard_path)
     LOGGER.info("Saved Dataset %s research outputs to %s", dataset_key, output_dir)
     return output_dir
 

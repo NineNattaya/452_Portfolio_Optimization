@@ -1,0 +1,2 @@
+dataset,dataset_name,strategy,test_start,test_end,risk_free_rate_annual,train_months,test_months_per_fold,step_months,rebalance_months,test_months,cumulative_return,annualized_return,annualized_volatility,sharpe_ratio,maximum_drawdown
+A,General Assets,Equal Weight Benchmark,2024-01-31,2026-11-30,0.0,84,12,12,3,35,0.8761554461058763,0.24077251976713665,0.13507135951155985,1.6758849256759007,-0.08488880847713609

@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Portfolio Optimization Results</title>
+<style>
+  :root { color-scheme: light; font-family: "Segoe UI", sans-serif; color: #172033; background: #f3f6fb; }
+  body { margin: 0; }
+  header { padding: 22px max(20px, calc((100% - 1440px) / 2)); background: #10243b; color: white; }
+  header h1 { margin: 0 0 6px; font-size: 1.6rem; }
+  header p { margin: 0; color: #cbd5e1; }
+  nav { display: flex; gap: 8px; margin-top: 16px; }
+  button { border: 1px solid #53677d; border-radius: 6px; padding: 8px 14px; background: #213b56; color: white; cursor: pointer; }
+  button[aria-pressed="true"] { background: #38bdf8; color: #10243b; border-color: #38bdf8; font-weight: 700; }
+  button:focus-visible, a:focus-visible { outline: 3px solid #f59e0b; outline-offset: 2px; }
+  main { max-width: 1440px; margin: auto; padding: 22px; }
+  section section { margin-top: 22px; }
+  h2 { margin: 0; } h3 { margin: 0 0 12px; }
+  .meta { color: #526174; }
+  .dataset-panel, .benchmark { background: white; border: 1px solid #dce3ed; border-radius: 10px; padding: 20px; }
+  .benchmark { border-left: 5px solid #f59e0b; margin-top: 28px; }
+  table { border-collapse: collapse; width: 100%; margin-top: 12px; }
+  th, td { border-bottom: 1px solid #e3e8ef; padding: 10px; text-align: right; white-space: nowrap; }
+  th:first-child, td:first-child { text-align: left; }
+  th { background: #f1f5f9; }
+  a { color: #075985; }
+  .charts { display: grid; grid-template-columns: repeat(auto-fit, minmax(360px, 1fr)); gap: 16px; margin-top: 18px; }
+  figure { margin: 0; border: 1px solid #dce3ed; border-radius: 8px; padding: 10px; }
+  img { width: 100%; height: auto; display: block; }
+  figcaption { padding: 8px 2px 2px; font-weight: 600; }
+  @media (max-width: 600px) { main { padding: 12px; } .dataset-panel { padding: 12px; } .charts { grid-template-columns: 1fr; } table { font-size: 0.8rem; } th, td { padding: 7px 5px; } }
+</style>
+</head>
+<body>
+<header>
+  <h1>Portfolio Optimization — ผลการทดสอบ</h1>
+  <p>ผล Walk-forward test แยกผลโมเดลออกจาก Equal Weight Benchmark</p>
+  <nav aria-label="เลือกชุดข้อมูล"><button type="button" data-dataset="dataset-a" aria-controls="dataset-a" aria-pressed="true">Dataset A</button><button type="button" data-dataset="dataset-b" aria-controls="dataset-b" aria-pressed="false">Dataset B</button></nav>
+</header>
+<main><section class="dataset-panel" id="dataset-a"><h2>Dataset A — General Assets</h2><p class="meta">ช่วงทดสอบ 2024-01-31 ถึง 2026-11-30 (35 เดือน)</p><section><h3>ผลโมเดล</h3><table><thead><tr><th>กลยุทธ์</th><th>ผลตอบแทนสะสม</th><th>ต่อปี</th><th>ความผันผวนต่อปี</th><th>Sharpe</th><th>ขาดทุนสูงสุด</th></tr></thead><tbody><tr><td>Black-Litterman Maximum Sharpe</td><td>77.55%</td><td>21.75%</td><td>14.50%</td><td>1.44</td><td>-8.26%</td></tr><tr><td>Hierarchical Risk Parity</td><td>36.34%</td><td>11.21%</td><td>5.30%</td><td>2.04</td><td>-3.32%</td></tr><tr><td>Markowitz Maximum Sharpe</td><td>67.97%</td><td>19.46%</td><td>11.89%</td><td>1.56</td><td>-8.11%</td></tr><tr><td>Markowitz Minimum Volatility</td><td>24.95%</td><td>7.94%</td><td>5.69%</td><td>1.37</td><td>-3.15%</td></tr><tr><td>Risk Parity</td><td>52.42%</td><td>15.55%</td><td>7.16%</td><td>2.06</td><td>-3.33%</td></tr></tbody></table><p><a href="dataset_a/model_comparison.csv">เปิดไฟล์ผลเปรียบเทียบโมเดล (CSV)</a></p><div class="charts"><figure><img src="dataset_a/performance_comparison.png" alt="เปรียบเทียบตัวชี้วัดโมเดล"><figcaption>เปรียบเทียบตัวชี้วัดโมเดล</figcaption></figure><figure><img src="dataset_a/cumulative_return.png" alt="ผลตอบแทนสะสมของโมเดล"><figcaption>ผลตอบแทนสะสมของโมเดล</figcaption></figure><figure><img src="dataset_a/drawdown.png" alt="Drawdown ของโมเดล"><figcaption>Drawdown ของโมเดล</figcaption></figure><figure><img src="dataset_a/performance_ranking.png" alt="อันดับผลตอบแทนต่อปีของโมเดล"><figcaption>อันดับผลตอบแทนต่อปีของโมเดล</figcaption></figure><figure><img src="dataset_a/portfolio_allocation.png" alt="น้ำหนักพอร์ตของโมเดล"><figcaption>น้ำหนักพอร์ตของโมเดล</figcaption></figure></div></section><section class="benchmark"><h3>Benchmark (แยกจากโมเดล)</h3><table><thead><tr><th>กลยุทธ์</th><th>ผลตอบแทนสะสม</th><th>ต่อปี</th><th>ความผันผวนต่อปี</th><th>Sharpe</th><th>ขาดทุนสูงสุด</th></tr></thead><tbody><tr><td>Equal Weight Benchmark</td><td>87.62%</td><td>24.08%</td><td>13.51%</td><td>1.68</td><td>-8.49%</td></tr></tbody></table><p><a href="dataset_a/benchmark_performance_metrics.csv">เปิดไฟล์ผล benchmark (CSV)</a></p><div class="charts"><figure><img src="dataset_a/benchmark_performance.png" alt="ผลตอบแทนและ Drawdown ของ Benchmark"><figcaption>ผลตอบแทนและ Drawdown ของ Benchmark</figcaption></figure><figure><img src="dataset_a/benchmark_portfolio_allocation.png" alt="น้ำหนัก Benchmark"><figcaption>น้ำหนัก Benchmark</figcaption></figure></div></section></section><section class="dataset-panel" hidden id="dataset-b"><h2>Dataset B — CMU Provident Fund</h2><p class="meta">ช่วงทดสอบ 2024-07-31 ถึง 2026-11-30 (29 เดือน)</p><section><h3>ผลโมเดล</h3><table><thead><tr><th>กลยุทธ์</th><th>ผลตอบแทนสะสม</th><th>ต่อปี</th><th>ความผันผวนต่อปี</th><th>Sharpe</th><th>ขาดทุนสูงสุด</th></tr></thead><tbody><tr><td>Black-Litterman Maximum Sharpe</td><td>9.66%</td><td>3.89%</td><td>3.70%</td><td>1.05</td><td>-2.80%</td></tr><tr><td>Hierarchical Risk Parity</td><td>3.14%</td><td>1.29%</td><td>0.18%</td><td>7.13</td><td>0.00%</td></tr><tr><td>Markowitz Maximum Sharpe</td><td>7.25%</td><td>2.94%</td><td>1.53%</td><td>1.90</td><td>-1.14%</td></tr><tr><td>Markowitz Minimum Volatility</td><td>4.62%</td><td>1.89%</td><td>0.79%</td><td>2.39</td><td>-0.61%</td></tr><tr><td>Risk Parity</td><td>6.15%</td><td>2.50%</td><td>1.57%</td><td>1.58</td><td>-1.32%</td></tr></tbody></table><p><a href="dataset_b/model_comparison.csv">เปิดไฟล์ผลเปรียบเทียบโมเดล (CSV)</a></p><div class="charts"><figure><img src="dataset_b/performance_comparison.png" alt="เปรียบเทียบตัวชี้วัดโมเดล"><figcaption>เปรียบเทียบตัวชี้วัดโมเดล</figcaption></figure><figure><img src="dataset_b/cumulative_return.png" alt="ผลตอบแทนสะสมของโมเดล"><figcaption>ผลตอบแทนสะสมของโมเดล</figcaption></figure><figure><img src="dataset_b/drawdown.png" alt="Drawdown ของโมเดล"><figcaption>Drawdown ของโมเดล</figcaption></figure><figure><img src="dataset_b/performance_ranking.png" alt="อันดับผลตอบแทนต่อปีของโมเดล"><figcaption>อันดับผลตอบแทนต่อปีของโมเดล</figcaption></figure><figure><img src="dataset_b/portfolio_allocation.png" alt="น้ำหนักพอร์ตของโมเดล"><figcaption>น้ำหนักพอร์ตของโมเดล</figcaption></figure></div></section><section class="benchmark"><h3>Benchmark (แยกจากโมเดล)</h3><table><thead><tr><th>กลยุทธ์</th><th>ผลตอบแทนสะสม</th><th>ต่อปี</th><th>ความผันผวนต่อปี</th><th>Sharpe</th><th>ขาดทุนสูงสุด</th></tr></thead><tbody><tr><td>Equal Weight Benchmark</td><td>9.66%</td><td>3.89%</td><td>3.70%</td><td>1.05</td><td>-2.80%</td></tr></tbody></table><p><a href="dataset_b/benchmark_performance_metrics.csv">เปิดไฟล์ผล benchmark (CSV)</a></p><div class="charts"><figure><img src="dataset_b/benchmark_performance.png" alt="ผลตอบแทนและ Drawdown ของ Benchmark"><figcaption>ผลตอบแทนและ Drawdown ของ Benchmark</figcaption></figure><figure><img src="dataset_b/benchmark_portfolio_allocation.png" alt="น้ำหนัก Benchmark"><figcaption>น้ำหนัก Benchmark</figcaption></figure></div></section></section></main>
+<script>
+  const tabs = document.querySelectorAll("[data-dataset]");
+  tabs.forEach((tab) => tab.addEventListener("click", () => {
+    tabs.forEach((item) => {
+      const selected = item === tab;
+      item.setAttribute("aria-pressed", String(selected));
+      document.getElementById(item.dataset.dataset).hidden = !selected;
+    });
+  }));
+</script>
+</body>
+</html>

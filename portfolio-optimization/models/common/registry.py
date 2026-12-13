@@ -22,6 +22,7 @@ from models.risk_parity.optimizer import allocate_risk_parity
 
 
 MODEL_NAMES = ("markowitz", "black_litterman", "risk_parity", "hrp")
+EQUAL_WEIGHT_BENCHMARK = "Equal Weight Benchmark"
 
 
 def build_allocators(
@@ -77,7 +78,7 @@ def build_allocators(
             dtype=float,
         )
 
-    allocators["Equal Weight Benchmark"] = equal_weight
+    allocators[EQUAL_WEIGHT_BENCHMARK] = equal_weight
     return allocators
 
 

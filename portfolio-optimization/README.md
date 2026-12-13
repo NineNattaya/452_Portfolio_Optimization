@@ -117,7 +117,7 @@ python -m models.run_research --dataset A --model all
 python -m models.run_research --dataset B --model all
 ```
 
-`--dataset` รับค่า `A` หรือ `B` ส่วน `--model all` จะรันทั้ง 4 วิธีและ Equal Weight benchmark โดย Markowitz มี 2 ผลลัพธ์ คือ Minimum Volatility และ Maximum Sharpe รวมเป็น 6 กลยุทธ์ในตารางเปรียบเทียบ
+`--dataset` รับค่า `A` หรือ `B` ส่วน `--model all` จะรัน 4 ตระกูลโมเดลและ Equal Weight benchmark โดย Markowitz มี 2 กลยุทธ์ย่อย คือ Minimum Volatility และ Maximum Sharpe รายงานเปรียบเทียบโมเดลแสดง 5 กลยุทธ์ย่อย และแยกผล benchmark ไว้ต่างหาก
 
 ### รันเฉพาะโมเดล
 
@@ -197,6 +197,8 @@ python -m models.run_research --dataset A --model all `
 
 กำหนด `black_litterman.views` และ `black_litterman.view_confidences` แยกตาม Dataset ใน `config/research.json` ค่า view เป็นผลตอบแทนคาดหวังรายปีในรูปทศนิยม เช่น 0.05 หมายถึง 5% ต่อปี ส่วน confidence ต้องอยู่ระหว่าง 0 ถึง 1 และต้องมีค่าให้ทุก view ที่กำหนด
 
+Dataset A กำหนด view สำหรับ MSFT ที่ผลตอบแทนคาดหวัง 10% ต่อปี และ confidence 0.5 ตามสมมติฐานที่ระบุสำหรับการทดลองนี้
+
 ใส่เฉพาะมุมมองที่มีเหตุผลและทราบได้ ณ วันที่จัดพอร์ต ห้ามสร้าง views จากผลตอบแทนในอนาคต หากไม่กำหนด views ระบบจะใช้ neutral views และไม่ได้เพิ่มมุมมองพิเศษเข้าไป
 
 ## 9. ไฟล์ผลลัพธ์และวิธีอ่าน
@@ -206,20 +208,27 @@ python -m models.run_research --dataset A --model all `
 - `reports/portfolio_optimization/dataset_a/`
 - `reports/portfolio_optimization/dataset_b/`
 
+เปิด `reports/portfolio_optimization/dashboard.html` ในเว็บเบราว์เซอร์เพื่อดูตารางและกราฟผลโมเดล โดยสลับ Dataset A/B ได้ หน้าเว็บแสดง benchmark แยกจากโมเดลและสร้างใหม่หลังรันงานวิจัย
+
 ไฟล์หลักที่สร้าง:
 
 | ไฟล์ | ความหมาย |
 |---|---|
 | `data_quality_report.csv` | คุณภาพและจำนวนข้อมูลแยกตามสินทรัพย์ |
-| `portfolio_weights.csv` | น้ำหนัก, risk contribution และสถิติจากข้อมูลเต็มช่วง (in-sample) |
+| `portfolio_weights.csv` | น้ำหนัก, risk contribution และสถิติจากข้อมูลเต็มช่วง (in-sample) เฉพาะโมเดล |
+| `benchmark_portfolio_weights.csv` | น้ำหนักและสถิติของ Equal Weight Benchmark แยกจากโมเดล |
 | `black_litterman_returns.csv` | Prior, posterior, views และ confidence ของ Black-Litterman เมื่อเลือกโมเดลนี้ |
-| `rebalance_weights.csv` | น้ำหนักที่ใช้ ณ แต่ละรอบ rebalance ใน backtest |
-| `monthly_backtest_returns.csv` | ผลตอบแทนรายเดือนในช่วงทดสอบของแต่ละกลยุทธ์ |
-| `equity_curve.csv` | มูลค่าพอร์ตสะสม เริ่มจาก 1.0 |
-| `drawdown.csv` | drawdown รายเดือนของแต่ละกลยุทธ์ |
-| `performance_metrics.csv` | ตัวชี้วัด performance จากช่วงทดสอบ |
-| `model_comparison.csv` | ตารางเปรียบเทียบกลยุทธ์ในช่วงทดสอบ ใช้ข้อมูลเดียวกับ `performance_metrics.csv` |
-| `performance_ranking.csv` | ตารางจัดอันดับตามผลตอบแทนต่อปีจากมากไปน้อย โดยแสดงตัวเลขเปอร์เซ็นต์และเหตุผลพร้อมตัวชี้วัดความเสี่ยง |
+| `rebalance_weights.csv` | น้ำหนักของโมเดล ณ แต่ละรอบ rebalance ใน backtest |
+| `benchmark_rebalance_weights.csv` | น้ำหนักของ Equal Weight Benchmark แยกต่างหาก |
+| `monthly_backtest_returns.csv` | ผลตอบแทนรายเดือนในช่วงทดสอบของโมเดลเท่านั้น |
+| `benchmark_monthly_backtest_returns.csv` | ผลตอบแทนรายเดือนของ benchmark เท่านั้น |
+| `equity_curve.csv`, `drawdown.csv` | มูลค่าพอร์ตสะสมและ drawdown ของโมเดล |
+| `benchmark_equity_curve.csv`, `benchmark_drawdown.csv` | มูลค่าพอร์ตสะสมและ drawdown ของ benchmark |
+| `performance_metrics.csv`, `model_comparison.csv` | ตัวชี้วัดและตารางเปรียบเทียบโมเดลเท่านั้น |
+| `benchmark_performance_metrics.csv` | ตัวชี้วัดของ benchmark โดยไม่รวมในการจัดอันดับโมเดล |
+| `performance_ranking.csv` | ตารางจัดอันดับโมเดลตามผลตอบแทนต่อปีจากมากไปน้อย พร้อมตัวชี้วัดความเสี่ยง |
+
+Equal Weight Benchmark ยังคงถูกคำนวณเพื่อใช้เป็น baseline แต่บันทึกผลและกราฟแยกจากโมเดล กราฟของโมเดลแสดงทั้ง 4 ตระกูลโมเดล โดย Markowitz มี 2 กลยุทธ์ย่อย (Maximum Sharpe และ Minimum Volatility) จึงอาจมี 5 เส้น/แถวของกลยุทธ์ในรายงานโมเดล
 
 คอลัมน์สำคัญใน `model_comparison.csv`:
 
@@ -236,11 +245,12 @@ python -m models.run_research --dataset A --model all `
 
 | ไฟล์กราฟ | กราฟแสดงอะไร | วิธีอ่านแกนและตัวเลข |
 |---|---|---|
-| `portfolio_allocation.png` | กราฟแท่งแนวนอน แสดงน้ำหนักของสินทรัพย์แต่ละตัว แยกสีตามกลยุทธ์ ใช้น้ำหนักที่คำนวณจากข้อมูลเต็มช่วง (in-sample) | แกนตั้งคือสินทรัพย์ แกนนอนคือ `Portfolio weight` ตั้งแต่ 0 ถึง 1 เช่น `0.25` หมายถึงลงทุน 25% ของพอร์ตในสินทรัพย์นั้น น้ำหนักของสินทรัพย์ทุกตัวภายในกลยุทธ์หนึ่งควรรวมได้ประมาณ 1 (100%) กราฟนี้ไม่ใช่น้ำหนักย้อนหลังที่ใช้ในแต่ละรอบ backtest |
-| `cumulative_return.png` | เส้นมูลค่าพอร์ตจำลองจากผลตอบแทนรายเดือนในช่วง test ของแต่ละกลยุทธ์ | แกนนอนคือเดือนทดสอบ แกนตั้ง `Growth of 1 THB` คือมูลค่าเมื่อเริ่มต้นด้วย 1 บาท คำนวณแบบทบต้น เช่น `1.20` หมายถึงเงิน 1 บาทเติบโตเป็น 1.20 บาท หรือผลตอบแทนสะสม +20%; `0.90` หมายถึงเหลือ 0.90 บาท หรือผลตอบแทนสะสม -10% เส้นสูงกว่าแปลว่ามูลค่าพอร์ตสะสมสูงกว่าในช่วงนั้น |
-| `drawdown.png` | เส้นแสดงการลดลงของมูลค่าพอร์ตจากจุดสูงสุดก่อนหน้าในช่วง test | แกนนอนคือเดือนทดสอบ แกนตั้งเป็น drawdown ในรูปทศนิยม ค่า `0` คืออยู่ที่จุดสูงสุดเดิมหรือทำจุดสูงสุดใหม่ ค่า `-0.10` หมายถึงพอร์ตต่ำกว่าจุดสูงสุดก่อนหน้า 10% เส้นที่ลงลึกกว่าแปลว่าเคยขาดทุนจากจุดสูงสุดมากกว่า; การกลับขึ้นมาใกล้ 0 คือพอร์ตฟื้นกลับไปใกล้จุดสูงสุด |
-| `performance_comparison.png` | กราฟแท่งแนวนอน 4 ช่อง เปรียบเทียบกลยุทธ์จากผลช่วง test | แกนตั้งคือกลยุทธ์ แกนนอนคือค่าของตัวชี้วัดในแต่ละช่อง: ผลตอบแทนต่อปี (`annualized_return`), ความผันผวนต่อปี (`annualized_volatility`), Sharpe ratio (`sharpe_ratio`) และการขาดทุนสูงสุด (`maximum_drawdown`) |
-| `performance_ranking.png` | กราฟแท่งแนวนอน เรียงผลตอบแทนต่อปีของแต่ละกลยุทธ์จากมากไปน้อย โดยแถบสีทองคืออันดับสูงสุด | ตัวเลขบนแท่งเป็นเปอร์เซ็นต์ (`annualized_return_pct`) จากผล test; กลยุทธ์ที่ได้ผลตอบแทนสูงสุดเท่ากันจะแสดงเป็นอันดับร่วม |
+| `portfolio_allocation.png` | กราฟแท่งแนวนอน แสดงน้ำหนักสินทรัพย์ของโมเดลเท่านั้น ใช้น้ำหนักจากข้อมูลเต็มช่วง (in-sample) | แกนตั้งคือสินทรัพย์ แกนนอนคือ `Portfolio weight` ตั้งแต่ 0 ถึง 1 เช่น `0.25` หมายถึงลงทุน 25% ของพอร์ต น้ำหนักแต่ละกลยุทธ์รวมประมาณ 1 (100%) |
+| `benchmark_portfolio_allocation.png` | กราฟน้ำหนัก Equal Weight Benchmark แยกจากโมเดล | แสดงน้ำหนักเท่ากันของสินทรัพย์ใน benchmark |
+| `cumulative_return.png`, `drawdown.png` | เส้นมูลค่าพอร์ตสะสมและ drawdown ของโมเดลในช่วง test เท่านั้น | แกนนอนคือเดือนทดสอบ เส้นแต่ละเส้นแทนกลยุทธ์โมเดล; benchmark ไม่ถูกรวมในกราฟ |
+| `benchmark_performance.png` | กราฟมูลค่าพอร์ตสะสมและ drawdown ของ Equal Weight Benchmark เท่านั้น | เป็นกราฟของ benchmark แยกต่างหาก ไม่มีเส้นของโมเดล |
+| `performance_comparison.png` | กราฟแท่งแนวนอน 4 ช่อง เปรียบเทียบเฉพาะโมเดลจากผลช่วง test | แกนตั้งคือกลยุทธ์โมเดล แกนนอนแสดงผลตอบแทนต่อปี, ความผันผวนต่อปี, Sharpe ratio และการขาดทุนสูงสุด |
+| `performance_ranking.png` | กราฟจัดอันดับผลตอบแทนต่อปีของโมเดลเท่านั้น โดยแถบสีทองคืออันดับสูงสุด | Benchmark ไม่รวมในการจัดอันดับ |
 
 `performance_ranking.csv` และ `performance_ranking.png` นิยาม “อันดับดีที่สุด” จาก **ผลตอบแทนต่อปีในช่วง test สูงสุด** เท่านั้น ไม่ได้หมายความว่าเป็นพอร์ตที่เสี่ยงต่ำหรือเหมาะกับทุกคน ตารางจึงแสดงความผันผวน, Sharpe ratio และ maximum drawdown ประกอบ พร้อมเหตุผลใน `ranking_reason` หากเน้นผลตอบแทนต่อความเสี่ยงให้พิจารณา Sharpe ratio; หากเน้นการแกว่งน้อยหรือการขาดทุนจากจุดสูงสุดตื้น ให้ดูความผันผวนและ maximum drawdown เพิ่มเติม
 

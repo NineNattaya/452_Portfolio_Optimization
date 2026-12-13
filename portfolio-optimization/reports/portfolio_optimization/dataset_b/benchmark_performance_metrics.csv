@@ -1,0 +1,2 @@
+dataset,dataset_name,strategy,test_start,test_end,risk_free_rate_annual,train_months,test_months_per_fold,step_months,rebalance_months,test_months,cumulative_return,annualized_return,annualized_volatility,sharpe_ratio,maximum_drawdown
+B,CMU Provident Fund,Equal Weight Benchmark,2024-07-31,2026-11-30,0.0,36,12,12,3,29,0.09664063703954784,0.03891100220722721,0.03695596882925454,1.05243784574527,-0.028037635597454313

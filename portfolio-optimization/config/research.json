@@ -19,11 +19,15 @@
     "risk_aversion": 2.5,
     "tau": 0.05,
     "views": {
-      "A": {},
+      "A": {
+        "MSFT": 0.10
+      },
       "B": {}
     },
     "view_confidences": {
-      "A": {},
+      "A": {
+        "MSFT": 0.5
+      },
       "B": {}
     }
   }
