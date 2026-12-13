@@ -120,6 +120,9 @@ h1,h2,h3{letter-spacing:-.01em;color:@TEXT@!important}
 .cd{font-size:.84rem;color:@MUTED@;margin:.25rem 0 .6rem;line-height:1.5}
 /* ===== KPI cards (สีไล่เฉด น้ำเงิน/เขียว/เหลือง/เทา) ===== */
 .kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(215px,1fr));gap:16px;margin-bottom:1rem}
+.kpis.stock-analysis{grid-template-columns:repeat(7,minmax(0,1fr));gap:12px}
+@media(max-width:1250px){.kpis.stock-analysis{grid-template-columns:repeat(4,minmax(0,1fr))}}
+@media(max-width:620px){.kpis.stock-analysis{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}}
 .kpi{position:relative;background:@PANEL@;border:1px solid @BORDER@;border-radius:20px;padding:16px 18px;min-width:0;box-shadow:0 8px 24px rgba(30,58,138,.06);transition:transform .18s,box-shadow .18s}
 .kpi:hover{transform:translateY(-2px);box-shadow:0 14px 30px rgba(30,58,138,.12)}
 .kpi .top{display:flex;align-items:center;justify-content:space-between;color:@MUTED@;font-size:.8rem;font-weight:600}
@@ -160,19 +163,27 @@ h1,h2,h3{letter-spacing:-.01em;color:@TEXT@!important}
 .counter{display:inline-flex;align-items:center;gap:8px;font-weight:600;font-size:.95rem;color:@TEXT@;margin:.2rem 0 .3rem}
 .chips{display:flex;flex-wrap:wrap;gap:8px;margin:.3rem 0 .8rem}
 .chip{display:inline-flex;align-items:center;gap:8px;padding:5px 13px 5px 5px;border-radius:999px;background:@PANEL@;border:1px solid @BORDER@;box-shadow:0 3px 10px rgba(30,58,138,.06);font-size:.85rem;font-weight:600;color:@TEXT@}
+.chip.stock-focus{gap:9px;padding:6px 13px 6px 6px;border-radius:13px;font-size:.96rem;border-color:var(--stock-color)}
+.chip.stock-focus .ab{width:36px!important;height:36px!important;border-radius:10px!important}
+.chip.stock-focus .ab img{width:27px!important;height:27px!important;object-fit:contain}
+.chip.stock-focus small{font-size:.72rem;color:@MUTED@}
 /* asset cards: ทั้งการ์ดคลิกได้ (ปุ่ม Streamlit โปร่งใสวางทับทั้งการ์ด) */
-[class*=st-key-grid_]:is([data-testid=stVerticalBlock]),[class*=st-key-grid_]>[data-testid=stVerticalBlock]{display:grid!important;grid-template-columns:repeat(auto-fill,minmax(235px,1fr));gap:12px!important}
+[class*=st-key-grid_]:is([data-testid=stVerticalBlock]),[class*=st-key-grid_]>[data-testid=stVerticalBlock]{display:grid!important;grid-template-columns:repeat(7,minmax(0,1fr));gap:10px!important}
+[class*=st-key-grid_] [class*=st-key-ac_]{min-width:0!important}
+@media(max-width:1250px){[class*=st-key-grid_]:is([data-testid=stVerticalBlock]),[class*=st-key-grid_]>[data-testid=stVerticalBlock]{grid-template-columns:repeat(5,minmax(0,1fr))}}
+@media(max-width:850px){[class*=st-key-grid_]:is([data-testid=stVerticalBlock]),[class*=st-key-grid_]>[data-testid=stVerticalBlock]{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(max-width:540px){[class*=st-key-grid_]:is([data-testid=stVerticalBlock]),[class*=st-key-grid_]>[data-testid=stVerticalBlock]{grid-template-columns:repeat(2,minmax(0,1fr));gap:7px!important}}
 [class*=st-key-ac_],[class*=st-key-ac_]>[data-testid=stVerticalBlock]{position:relative;gap:0!important}
 [class*=st-key-ac_] [data-testid=stElementContainer]:has(button){position:absolute;inset:0;z-index:3;margin:0;width:100%!important;height:100%}
 [class*=st-key-ac_] [data-testid=stElementContainer]:has(button) button{width:100%;height:100%;min-height:0;opacity:0;cursor:pointer;padding:0}
 [class*=st-key-ac_] [data-testid=stElementContainer]:has(button) [data-testid=stButton]{height:100%;width:100%}
 [class*=st-key-ac_] [data-testid=stElementContainer]:has(button) :is(div,span){height:100%!important;width:100%!important}
 [class*=st-key-ac_] button:focus-visible{opacity:.18;outline:2px solid @EMERALD@}
-.ac{display:flex;align-items:center;gap:12px;padding:11px 12px;border:1px solid @BORDER@;border-radius:16px;background:@PANEL2@;transition:border-color .15s,background .15s,transform .15s;height:106px;box-sizing:border-box;overflow:hidden}
+.ac{display:flex;align-items:center;gap:8px;padding:7px 9px;border:1px solid @BORDER@;border-radius:13px;background:@PANEL2@;transition:border-color .15s,background .15s,transform .15s;height:62px;box-sizing:border-box;overflow:hidden}
 [class*=st-key-ac_off_]:hover .ac,[class*=st-key-ac_on_]:hover .ac{border-color:@EMERALD@;background:rgba(37,99,235,.07);transform:translateY(-1px)}
-.ac .tx{min-width:0;flex:1}.ac .tx b{display:block;color:@TEXT@;font-size:.95rem;line-height:1.2}
-.ac .tx span{display:block;color:@MUTED@;font-size:.74rem;line-height:1.3;margin-top:2px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.ac .tx em{display:block;font-style:normal;color:@MUTED@;font-size:.72rem;margin-top:2px}
+.ac .ab{box-sizing:border-box;flex:none;width:28px!important;height:28px!important;border-radius:8px!important}
+.ac .ab img{width:21px!important;height:21px!important;object-fit:contain}
+.ac .tx{min-width:0;flex:1}.ac .tx b{display:block;color:@TEXT@;font-size:.84rem;line-height:1.2;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .ac .ck{flex:none;width:22px;height:22px;border-radius:50%;display:none;align-items:center;justify-content:center;background:@EMERALD@;color:@ONACC@}
 [class*=st-key-ac_on_] .ac{border-color:@EMERALD@;background:rgba(37,99,235,.1);box-shadow:inset 0 0 0 1px @EMERALD@}
 [class*=st-key-ac_on_] .ac .ck{display:inline-flex}
@@ -189,6 +200,9 @@ input::placeholder{color:@MUTED@!important;-webkit-text-fill-color:@MUTED@!impor
 .react-aria-Popover,.react-aria-Popover [role=listbox],.react-aria-Popover [role=dialog]{background:@PANEL@!important;color:@TEXT@!important}
 .react-aria-Popover [role=option] *,.react-aria-Popover [role=gridcell],.react-aria-Popover button,.react-aria-Popover h2{color:@TEXT@!important}
 .react-aria-Popover [role=option]:hover{background:@PANEL2@!important}
+/* Streamlit help bubbles follow the active light/dark palette. */
+[data-testid=stTooltipContent],[data-baseweb=tooltip],[role=tooltip]{background:@PANEL@!important;color:@TEXT@!important;border:1px solid @BORDER@!important;border-radius:9px!important;box-shadow:0 8px 24px rgba(15,23,42,.18)!important}
+[data-testid=stTooltipContent] *,[data-baseweb=tooltip] *,[role=tooltip] *{color:@TEXT@!important;-webkit-text-fill-color:@TEXT@!important}
 div[data-baseweb=select]>div,div[data-baseweb=input]>div,[data-testid=stDateInput] div[data-baseweb=input],[data-testid=stNumberInput] div[data-baseweb=input]{background:@PANEL2@!important;border-color:@BORDER@!important;border-radius:12px}
 div[data-baseweb=select] *,div[data-baseweb=input] input,input,textarea{color:@TEXT@!important;-webkit-text-fill-color:@TEXT@!important}
 [data-testid=stSidebar] input{color:#fff!important;-webkit-text-fill-color:#fff!important}
@@ -322,7 +336,7 @@ def hbars(rows, color=None, two=False):
     h = ''.join(f'<div class=hb><span class=nm>{AS.badge(s,20) if s in AS.INFO else ""}{html.escape(s)}</span><span class=tr><i style="width:{max(2, min(100, f * 100)):.1f}%;--c:{(c[0] if c else c0)}"></i></span><span class=vl>{html.escape(t)}</span></div>' for s, t, f, *c in rows)
     st.markdown(f'<div class="hbs{" two" if two else ""}">{h}</div>', unsafe_allow_html=True)
 
-def cards(items):
+def cards(items, layout=''):
     """item = (name, value) | dict(name,value,icon,ticker,unit,sub,tone,accent) ; tone: pos|neg ; accent: green|gray|amber|blue ; ถ้า ticker เป็นสินทรัพย์จะแสดงโลโก้/ชื่อ"""
     h = ''
     for it in items:
@@ -335,7 +349,7 @@ def cards(items):
         unit = f'<small>{d["unit"]}</small>' if d.get('unit') else ''; sub = f'<div class=sub>{d["sub"]}</div>' if d.get('sub') else ''
         acc = f' a-{d["accent"]}' if d.get('accent') else ''
         h += f'<div class="kpi{acc}"><div class=top><span>{d["name"]}</span>{ic}</div>{who}<div class="{vcls} {tone}">{d["value"]}{unit}</div>{sub}</div>'
-    st.markdown(f'<div class=kpis>{h}</div>', unsafe_allow_html=True)
+    st.markdown(f'<div class="kpis {html.escape(layout)}">{h}</div>', unsafe_allow_html=True)
 
 def rgba(c, a):
     c = c.lstrip('#'); return f'rgba({int(c[0:2], 16)},{int(c[2:4], 16)},{int(c[4:6], 16)},{a})' if len(c) == 6 else c
@@ -383,7 +397,7 @@ def asset_picker(key, syms, multi=True, lo=1, hi=None, default=None, info=None, 
         elif hi and n > hi: msg('err', f'เลือกเกินจำนวนสูงสุด {hi} ตัว')
         elif hi and n == hi: msg('ok', f'เลือกครบ {hi} ตัวแล้ว การ์ดอื่นถูกปิดไว้ ยกเลิกบางตัวก่อนหากต้องการเปลี่ยน')
         else: msg('ok', f'จำนวนสินทรัพย์ถูกต้อง ({n} ตัว)')
-        if cur: st.markdown('<div class=chips>' + ''.join(f'<span class=chip>{AS.badge(s,26)}{html.escape(s)}</span>' for s in cur) + '</div>', unsafe_allow_html=True)
+        if cur: st.markdown('<div class=chips>' + ''.join(f'<span class=chip>{AS.badge(s,20)}{html.escape(s)}</span>' for s in cur) + '</div>', unsafe_allow_html=True)
     a, b = st.columns([4, 1], vertical_alignment='bottom')
     q = a.text_input('ค้นหาสินทรัพย์ (ticker หรือชื่อ)', key=f'q_{key}', placeholder='เช่น NVDA, Apple, gold, SET50')
     if multi: b.button('ล้างที่เลือก', key=f'clr_{key}', on_click=clear, width='stretch')
@@ -394,9 +408,8 @@ def asset_picker(key, syms, multi=True, lo=1, hi=None, default=None, info=None, 
         for s in show:
             on = s in cur; state = 'on' if on else ('lock' if full else 'off')
             with st.container(key=f'ac_{state}_{key}_{s}'):
-                x = (info or {}).get(s, '')
-                st.markdown(f'<div class=ac>{AS.badge(s,42)}<div class=tx><b>{html.escape(s)}</b><span>{html.escape(AS.name(s))}</span><em>{html.escape(AS.kind(s))}{" · "+html.escape(x) if x else ""}</em></div><span class=ck>{svg("check",14,3)}</span></div>', unsafe_allow_html=True)
-                st.button('ยกเลิกการเลือก' if on else 'เลือก', key=f'b_{key}_{s}', on_click=tog, args=(s,), help=f'{s} · {AS.name(s)}' + (f' — เลือกครบ {hi} ตัวแล้ว' if state == 'lock' else ''))
+                st.markdown(f'<div class=ac>{AS.badge(s,28)}<div class=tx><b>{html.escape(s)}</b></div><span class=ck>{svg("check",13,3)}</span></div>', unsafe_allow_html=True)
+                st.button('ยกเลิกการเลือก' if on else 'เลือก', key=f'b_{key}_{s}', on_click=tog, args=(s,), help=s)
     ok = (lo <= n <= hi) if (multi and hi) else (n >= lo)
     return cur, ok
 

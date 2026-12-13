@@ -107,13 +107,13 @@ def single():
         h = st.selectbox('ระยะคาดการณ์ (เดือน)', [1, 3, 6, 12], 1)
     if not sel: ui.empty('ยังไม่ได้เลือกสินทรัพย์', 'คลิกการ์ดสินทรัพย์ด้านบน', 'chart-no-axes-combined'); return
     s = sel[0]; x = prices[s]; r = x.pct_change().dropna(); c = AS.color(s)
-    st.markdown(f'<div class=chips><span class=chip style="font-size:1.25rem;padding:10px 22px 10px 10px;border-radius:12px;border-color:{c}">{AS.badge(s,52)}<span>{s}<br><small style="font-weight:400">{AS.name(s)} · {AS.kind(s)}</small></span></span></div>', unsafe_allow_html=True)
+    st.markdown(f'<div class=chips><span class="chip stock-focus" style="--stock-color:{c}">{AS.badge(s,36)}<span>{s}<br><small style="font-weight:400">{AS.name(s)} · {AS.kind(s)}</small></span></span></div>', unsafe_allow_html=True)
     with st.spinner('กำลังคำนวณค่าคาดการณ์'): f = A.forecast(s, h)
     T = stats(lo, hi); t = T.loc[s]
     cards([dict(name='ราคา/NAV ล่าสุด', icon='banknote', value=f'{x.iloc[-1]:,.2f}', unit='บาท', accent='blue'), dict(name='ผลตอบแทนต่อปี', icon='trending-up', value=f'{t.annual_return:.1%}', tone='pos' if t.annual_return > 0 else 'neg', accent='green'),
            dict(name='ความผันผวนต่อปี', icon='activity', value=f'{t.annual_vol:.1%}', accent='amber'), dict(name='Sharpe Ratio', icon='percent', value=f'{t.sharpe:.2f}', accent='gray'),
            dict(name='Maximum Drawdown', icon='trending-down', value=f'{t.max_drawdown:.1%}', tone='neg'),
-           dict(name=f'คาดการณ์ {h} เดือน', icon='target', value=f'{f["forecast_return"]:.1%}', tone='pos' if f['forecast_return'] > 0 else 'neg'), dict(name=f'ความเสี่ยง {h} เดือน', icon='waves', value=f'{f["forecast_risk"]:.1%}')])
+           dict(name=f'คาดการณ์ {h} เดือน', icon='target', value=f'{f["forecast_return"]:.1%}', tone='pos' if f['forecast_return'] > 0 else 'neg'), dict(name=f'ความเสี่ยง {h} เดือน', icon='waves', value=f'{f["forecast_risk"]:.1%}')], layout='stock-analysis')
     ui.note(f'ข้อมูล {x.index[0].date()} ถึง {x.index[-1].date()} จำนวน {len(x)} รายการ · ค่าคาดการณ์ เป็นเพียงค่าประมาณจากข้อมูลในอดีต ไม่ใช่การรับประกันผลตอบแทนในอนาคต')
     table('ตัวชี้วัดผลตอบแทนและความเสี่ยงย้อนหลัง', pct(T.loc[[s], ['cumulative', 'mean', 'annual_return', 'std', 'annual_vol', 'sharpe', 'max_drawdown', 'var95', 'es95']]).rename_axis('สินทรัพย์'))
     def one(d, title, y, desc, name, ht=None):
