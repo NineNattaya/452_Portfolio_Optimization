@@ -1,8 +1,16 @@
 import numpy as np, pytest
 from fastapi.testclient import TestClient
-from src import data, portfolio as P
+from src import analysis as A, data, portfolio as P
 from api import app
 S=['MSFT','JNJ','TLT','SCB_SET50','KT_GOLD']
+def test_risk_level_boundaries():
+    assert A.risk_level(.0499) == 'ต่ำ'
+    assert A.risk_level(.05) == 'ปานกลาง'
+    assert A.risk_level(.15) == 'สูง'
+    assert A.risk_level(.30) == 'สูงมาก'
+    for bad in (float('nan'), float('inf'), -0.01):
+        with pytest.raises(ValueError): A.risk_level(bad)
+
 def test_weights_and_risk():
     R=P.common(S)
     for m in P.ALL:

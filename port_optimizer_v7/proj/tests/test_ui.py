@@ -1,8 +1,9 @@
 """ทดสอบ UI workflow ด้วย Streamlit AppTest (คลิกการ์ดสินทรัพย์จริง ไม่ใช่เรียกฟังก์ชันตรง)"""
+from pathlib import Path
 import numpy as np, pytest
 from streamlit.testing.v1 import AppTest
 from src import ui, assets as AS
-APP = __file__.replace('tests/test_ui.py', 'app.py')
+APP = str(Path(__file__).resolve().parents[1] / 'app.py')
 def boot(page, theme='dark'):
     at = AppTest.from_file(APP, default_timeout=300); at.session_state['theme'] = theme; at.run()
     at.radio(key='nav').set_value(page).run(); return at
@@ -21,8 +22,16 @@ def test_builder_5_to_8_rule_ui():
 def test_full_workflow_and_pies():
     at = boot('Portfolio Builder')
     for s in ['MSFT', 'JNJ', 'TLT', 'SCB_SET50', 'KT_GOLD']: click(at, 'pb', s)
+    before = '\n'.join(x.value for x in at.markdown)
+    assert 'ความเสี่ยงรายสินทรัพย์ก่อนจัดพอร์ต' in before
+    assert 'ต่ำ &lt;5%' in before and 'สูงมาก' in before
     analyze(at).click().run(); assert not at.exception and not at.error
     res = at.session_state['res']; w = res['w']; assert res['model'] in ('markowitz', 'black_litterman', 'risk_parity', 'hrp'); assert np.isclose(w.sum(), 1) and (w >= 0).all()
+    after = '\n'.join(x.value for x in at.markdown)
+    assert 'Risk Contribution' not in after
+    assert 'ความผันผวนคาดการณ์' not in after and 'VaR 95%' not in after
+    assert 'ความเสี่ยงรายสินทรัพย์ก่อนจัดพอร์ต' in after
+    assert len(at.get('plotly_chart')) == 2
     at.radio(key='nav').set_value('Portfolio Comparison').run(); assert not at.exception
     for s in ['MSFT', 'AAPL', 'TLT']: click(at, 'old', s)
     at.button(key='eqw').click().run(); tot = sum(at.number_input(key=f'w_{s}').value for s in ['MSFT', 'AAPL', 'TLT']); assert abs(tot - 100) <= .01

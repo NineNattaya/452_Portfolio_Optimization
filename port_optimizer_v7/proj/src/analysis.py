@@ -3,6 +3,13 @@ from sklearn.linear_model import Ridge
 from sklearn.ensemble import RandomForestRegressor
 from .data import load, monthly
 RF=0.02  # สมมติฐาน risk-free ต่อปี
+def risk_level(annual_vol):
+    """จัดระดับความผันผวนย้อนหลังต่อปีเพื่อสื่อสารความเสี่ยงรายสินทรัพย์"""
+    if not np.isfinite(annual_vol) or annual_vol < 0: raise ValueError('annual_vol ต้องเป็นค่าจำกัดที่ไม่ติดลบ')
+    if annual_vol < .05: return 'ต่ำ'
+    if annual_vol < .15: return 'ปานกลาง'
+    if annual_vol < .30: return 'สูง'
+    return 'สูงมาก'
 def metrics(r,ppy,rf=RF):
     r=r.dropna(); w=(1+r).cumprod(); ann=w.iloc[-1]**(ppy/len(r))-1; vol=r.std()*ppy**.5
     dd=(w/np.maximum(w.cummax(),1)-1).min(); var=-r.quantile(.05); down=np.sqrt((np.minimum(r-rf/ppy,0)**2).mean()*ppy)

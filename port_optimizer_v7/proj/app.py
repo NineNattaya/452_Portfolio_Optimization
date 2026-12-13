@@ -167,18 +167,33 @@ def admin_evidence(S_):
         if S_['table']: table('ผลประเมิน walk-forward', evidence_table(S_))
 
 def build():
-    ui.page_head('Portfolio Builder', 'เลือกสินทรัพย์ 5–8 ตัว ระบบจะแนะนำสัดส่วนการลงทุนและประเมินความเสี่ยงให้อัตโนมัติ')
-    p = ui.pal(); T = stats(lo, hi); info = {s: f'{T.annual_return[s]:.1%} · σ {T.annual_vol[s]:.1%} ต่อปี' for s in T.index}
+    ui.page_head('Portfolio Builder', 'ดูระดับความเสี่ยงย้อนหลังของสินทรัพย์แต่ละตัวก่อนเลือก แล้วให้ระบบแนะนำสัดส่วนการลงทุน')
+    T = stats(lo, hi)
+    info = {s: f'{A.risk_level(T.loc[s, "annual_vol"])} · σ {T.loc[s, "annual_vol"]:.1%}/ปี · ผลตอบแทน {T.loc[s, "annual_return"]:.1%}/ปี'
+            for s in T.index if pd.notna(T.loc[s, 'annual_vol'])}
     with ui.card():
-        ui.head('1) เลือกสินทรัพย์ 5–8 ตัว', 'คลิกการ์ดเพื่อเลือก/ยกเลิก · ระบบใช้ช่วงข้อมูลที่ทุกตัวมีร่วมกัน · ตัวเลขบนการ์ด = ผลตอบแทน และความผันผวนต่อปีตลอดช่วงข้อมูล')
+        ui.head('1) เลือกสินทรัพย์ 5–8 ตัว', 'คลิกการ์ดเพื่อเลือก/ยกเลิก · การ์ดแสดงระดับความเสี่ยงและความผันผวนย้อนหลังต่อปีของแต่ละสินทรัพย์')
         sel, ok = ui.asset_picker('pb', syms, multi=True, lo=P.MIN_ASSETS, hi=P.MAX_ASSETS, info=info)
+        ui.note('<b>ระดับความเสี่ยงรายสินทรัพย์ (ความผันผวนย้อนหลังต่อปี)</b> · ต่ำ &lt;5% · ปานกลาง 5–&lt;15% · สูง 15–&lt;30% · สูงมาก ≥30%<br>เป็นเกณฑ์ช่วยอธิบาย ไม่ใช่มาตรฐานสากลหรือการรับประกันอนาคต; ใช้ข้อมูลย้อนหลังที่มีของแต่ละสินทรัพย์ ช่วงข้อมูลอาจไม่เท่ากัน')
+        selected_risk = []
+        for s in sel:
+            if s in T.index and pd.notna(T.loc[s, 'annual_vol']):
+                selected_risk.append({
+                    'สินทรัพย์': s,
+                    'ระดับความเสี่ยง': A.risk_level(T.loc[s, 'annual_vol']),
+                    'ความผันผวนย้อนหลังต่อปี (%)': T.loc[s, 'annual_vol'] * 100,
+                    'ข้อมูลตั้งแต่': Q.loc[s, 'start'],
+                    'ถึง': Q.loc[s, 'end'],
+                })
+        if selected_risk:
+            table('ความเสี่ยงรายสินทรัพย์ก่อนจัดพอร์ต', pd.DataFrame(selected_risk).set_index('สินทรัพย์'),
+                  'ความผันผวนสูงหมายถึงผลตอบแทนแกว่งมากในอดีต ไม่ใช่สัดส่วนความเสี่ยงของพอร์ต')
     with ui.card():
         ui.head('2) ตั้งค่าการลงทุน', 'ระบุระยะเวลา และจำนวนเงินลงทุน (ถ้าต้องการ)')
         a, b = st.columns(2); h = a.selectbox('ระยะเวลาลงทุน (เดือน)', list(P.HORIZONS), 1); amt = b.number_input('จำนวนเงินลงทุน (บาท, ไม่บังคับ — ถ้าเว้นว่างจะแสดงเป็น % เท่านั้น)', min_value=1.0, value=None)
     if ok:
         R0 = data.monthly(sel).dropna()
         if len(R0) >= 2:
-            ew = np.ones(len(sel)) / len(sel); ui.note(f'ความผันผวนรวมแบบน้ำหนักเท่ากัน (คำนวณจาก covariance ไม่ใช่ค่าเฉลี่ยความผันผวนรายตัว): <b>{np.sqrt(ew @ P.cov(R0) @ ew):.2%}</b> ต่อปี')
             Cm = R0.corr(); chart(hm(Cm, True), 'Correlation ของกลุ่มที่เลือก', 'สินทรัพย์', 'สินทรัพย์', 'ใช้พิจารณาการเคลื่อนไหวร่วมกันของสินทรัพย์ ไม่ใช่เหตุและผล', height=420)
         else: ui.empty('ข้อมูลร่วมไม่เพียงพอ', 'สินทรัพย์ที่เลือกมีช่วงข้อมูลร่วมกันสั้นเกินไป', 'triangle-alert')
     if st.button('Analyze / วิเคราะห์พอร์ต', type='primary', disabled=not ok):
@@ -197,26 +212,23 @@ def build():
     if res['w'] is None:
         ui.msg('warn', '<b>ยังแนะนำสัดส่วนไม่ได้</b> — ข้อมูลย้อนหลังของสินทรัพย์ชุดนี้ยังไม่พอสนับสนุนคำแนะนำ ลองเปลี่ยนสินทรัพย์ (เช่น เลือกตัวที่มีประวัติยาวกว่า) หรือระยะเวลาลงทุน')
         admin_evidence(S_); return
-    model = res['model']; w = res['w']; R = P.common(sel0); m, rc, r = evaluate(w, R, h); f = m[f'ผลตอบแทนคาดการณ์ {h} เดือน (%)'] / 100; var = m[f'VaR 95% {h} เดือน (%)'] / 100
-    cards([dict(name='ผลตอบแทนคาดหวังต่อปี', icon='trending-up', value=f'{m["ผลตอบแทนคาดหวังต่อปี (%)"]:.2f}%', tone='pos' if m['ผลตอบแทนคาดหวังต่อปี (%)'] > 0 else 'neg'),
-           dict(name=f'ความผันผวนคาดการณ์ {h} เดือน', icon='waves', value=f'{m[f"ความผันผวนคาดการณ์ {h} เดือน (%)"]:.2f}%'), dict(name='Sharpe Ratio', icon='percent', value=f'{m["Sharpe"]:.2f}'),
+    w = res['w']; R = P.common(sel0); w = w.reindex(R.columns).fillna(0)
+    expected_return = float(w.values @ R.mean().values * 12) * 100
+    historical_return = P.metrics(R @ w.values, 12)['annual_return'] * 100
+    f = sum(a * A.forecast(s, h)['forecast_return'] for a, s in zip(w.values, R.columns))
+    cards([dict(name='ผลตอบแทนคาดหวังต่อปี', icon='trending-up', value=f'{expected_return:.2f}%', tone='pos' if expected_return > 0 else 'neg'),
+           dict(name='ผลตอบแทนย้อนหลังต่อปี', icon='trending-up', value=f'{historical_return:.2f}%', tone='pos' if historical_return > 0 else 'neg'),
            dict(name=f'ผลตอบแทนคาดการณ์ {h} เดือน', icon='target', value=f'{f:.2%}', tone='pos' if f > 0 else 'neg')])
     ui.note(f'ข้อมูลร่วม {R.index[0].date()} ถึง {R.index[-1].date()} · ค่าเป็นประมาณการจากข้อมูลในอดีต ไม่รับประกันผลในอนาคต')
-    if S_['beats_benchmark'] is False: ui.msg('warn', 'จากการทดสอบย้อนหลัง วิธีแนะนำนี้ให้ผลตอบแทนต่อความเสี่ยงต่ำกว่าการแบ่งเงินเท่ากันทุกตัว ควรพิจารณาประกอบก่อนตัดสินใจ')
-    t = pd.DataFrame({'สัดส่วนการลงทุน (%)': w * 100, 'สัดส่วนความเสี่ยง (%)': rc}); t.index.name = 'สินทรัพย์'
+    t = pd.DataFrame({'สัดส่วนการลงทุน (%)': w * 100}); t.index.name = 'สินทรัพย์'
     if amt:
-        t['เงินลงทุน (บาท)'] = w * amt; cards([dict(name='เงินลงทุนรวม', icon='banknote', value=f'{amt:,.0f}', unit='บาท'), dict(name='กำไรคาดการณ์', icon='trending-up', value=f'{amt*f:,.0f}', unit='บาท', tone='pos' if f > 0 else 'neg'), dict(name='มูลค่าคาดการณ์', icon='target', value=f'{amt*(1+f):,.0f}', unit='บาท'), dict(name='ขาดทุนที่ระดับ VaR 95%', icon='triangle-alert', value=f'{amt*max(var,0):,.0f}', unit='บาท', tone='neg')])
+        t['เงินลงทุน (บาท)'] = w * amt; cards([dict(name='เงินลงทุนรวม', icon='banknote', value=f'{amt:,.0f}', unit='บาท'), dict(name='กำไรคาดการณ์', icon='trending-up', value=f'{amt*f:,.0f}', unit='บาท', tone='pos' if f > 0 else 'neg'), dict(name='มูลค่าคาดการณ์', icon='target', value=f'{amt*(1+f):,.0f}', unit='บาท')])
     if (w < 5e-5).any(): ui.note('สินทรัพย์ที่ได้ 0% (' + ', '.join(w[w < 5e-5].index) + ') หมายถึงเมื่อเทียบกับตัวอื่นที่เลือก การเพิ่มสินทรัพย์นี้ไม่ช่วยให้พอร์ตที่แนะนำดีขึ้น')
-    table('ตารางสัดส่วนการลงทุน', t); table('ตัวชี้วัดพอร์ต', pd.DataFrame({'ค่า': m}).rename_axis('ตัวชี้วัด'))
+    table('ตารางสัดส่วนการลงทุน', t)
     chart(ui.pie(w), 'Portfolio Allocation', '', '', 'สัดส่วนการลงทุนแต่ละสินทรัพย์ (สีประจำสินทรัพย์เหมือนหน้า Portfolio Comparison)', height=420)
-    chart(go.Figure(go.Bar(x=list(t.index), y=t['สัดส่วนความเสี่ยง (%)'], marker_color=[AS.color(i) for i in t.index], hovertemplate='<b>%{x}</b><br>Risk contribution: %{y:.2f}%<extra></extra>')), 'Risk Contribution', 'สินทรัพย์', 'สัดส่วนความเสี่ยง (%)', 'ใช้ดูว่าความเสี่ยงรวมของพอร์ตมาจากสินทรัพย์ใด (รวมกัน = 100%)')
-    pts = pd.DataFrame({s: {'ret': R[s].mean() * 1200, 'vol': R[s].std() * np.sqrt(12) * 100} for s in sel0}).T; pts.loc['พอร์ต'] = [m['ผลตอบแทนคาดหวังต่อปี (%)'], np.sqrt(w.values @ P.cov(R) @ w.values) * 100]
-    fg = go.Figure(go.Scatter(x=pts.vol, y=pts.ret, mode='markers+text', text=pts.index, textposition='top center', cliponaxis=False, marker=dict(size=[16 if i == 'พอร์ต' else 11 for i in pts.index], symbol=['diamond' if i == 'พอร์ต' else 'circle' for i in pts.index], color=[p['AMBER'] if i == 'พอร์ต' else AS.color(i) for i in pts.index]), hovertemplate='<b>%{text}</b><br>Volatility: %{x:.2f}% p.a.<br>Expected return: %{y:.2f}% p.a.<extra></extra>'))
-    chart(fg, 'Expected Return เทียบ Risk', 'ความผันผวนต่อปี (%)', 'ผลตอบแทนคาดหวังต่อปี (%)', 'เปรียบเทียบพอร์ตกับสินทรัพย์ที่เป็นองค์ประกอบ — ความเสี่ยงพอร์ตต่ำกว่าค่าเฉลี่ยรายตัวได้เพราะผลของ correlation')
     admin_evidence(S_)
-    top = t['สัดส่วนความเสี่ยง (%)'].idxmax(); big = (w * 100).idxmax()
-    ui.expl([f'<b>การจัดสรร:</b> น้ำหนักมากที่สุดคือ {big} ({w[big]*100:.1f}%) และความเสี่ยงส่วนใหญ่มาจาก {top} ({t.loc[top,"สัดส่วนความเสี่ยง (%)"]:.1f}% ของความเสี่ยงรวม)',
-             f'<b>ผลตอบแทนคาดการณ์:</b> {f:.2%} ใน {h} เดือน (ช่วงที่เป็นไปได้กว้างกว่านี้มาก — เป็นประมาณการ ไม่ใช่คำสัญญา)', '<b>ไม่รวม</b>ค่าธรรมเนียมซื้อขาย ค่าธรรมเนียมกองทุน และภาษี · ผลตอบแทนเป็นบาทโดยแปลงสินทรัพย์ USD ด้วยอัตราแลกเปลี่ยนย้อนหลังวันเดียวกัน'])
+    ui.expl([f'<b>การจัดสรร:</b> ระบบแนะนำสัดส่วนลงทุนตามสินทรัพย์ที่เลือก',
+             f'<b>ผลตอบแทนคาดการณ์:</b> {f:.2%} ใน {h} เดือน (เป็นประมาณการ ไม่ใช่คำสัญญา)', '<b>ไม่รวม</b>ค่าธรรมเนียมซื้อขาย ค่าธรรมเนียมกองทุน และภาษี · ผลตอบแทนเป็นบาทโดยแปลงสินทรัพย์ USD ด้วยอัตราแลกเปลี่ยนย้อนหลังวันเดียวกัน'])
 
 def versus():
     ui.page_head('Portfolio Comparison', 'เปรียบเทียบพอร์ตเดิมของคุณกับพอร์ตที่ระบบแนะนำ')
