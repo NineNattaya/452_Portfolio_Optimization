@@ -1,0 +1,97 @@
+{
+ "status": "ok",
+ "selected": "hrp",
+ "reason": "คะแนนรวมสูงสุดจาก walk-forward 29 เดือน (train 36 เดือน เลื่อนทีละ 3 เดือน) โดยใช้ข้อมูลก่อนวันตัดสินใจเท่านั้น",
+ "horizon": 3,
+ "assets": [
+  "AAPL",
+  "KT_GEQ_A",
+  "PVDKTSS",
+  "SCB_SP500",
+  "TSM"
+ ],
+ "window": 36,
+ "rebalance_months": 3,
+ "test_months": 29,
+ "min_test_months": 24,
+ "data_period": [
+  "2021-07-31",
+  "2026-11-30"
+ ],
+ "test_period": [
+  "2024-07-31",
+  "2026-11-30"
+ ],
+ "table": [
+  {
+   "model": "hrp",
+   "annual_return": 0.043345356347155084,
+   "annual_vol": 0.028550726561901732,
+   "sharpe": 0.8020266187388497,
+   "sortino": 1.5922048560242668,
+   "max_drawdown": -0.017990497177698295,
+   "es_h": 0.015514916693048664,
+   "turnover": 0.04626275312250477,
+   "sharpe_worst_half": 0.6758644363621857,
+   "test_months": 29,
+   "score": 3.1499999999999995,
+   "reliable": true
+  },
+  {
+   "model": "risk_parity",
+   "annual_return": 0.07594999796152524,
+   "annual_vol": 0.05926680069698023,
+   "sharpe": 0.9297656314038238,
+   "sortino": 1.9161268354691567,
+   "max_drawdown": -0.0442993964714673,
+   "es_h": 0.03897640731399277,
+   "turnover": 0.03161434651031981,
+   "sharpe_worst_half": 0.625402882613355,
+   "test_months": 29,
+   "score": 3.0500000000000003,
+   "reliable": true
+  },
+  {
+   "model": "markowitz",
+   "annual_return": 0.24198030425230677,
+   "annual_vol": 0.2166270181722734,
+   "sharpe": 1.019136763248745,
+   "sortino": 2.048913733841481,
+   "max_drawdown": -0.1704356979456032,
+   "es_h": 0.15147235901932865,
+   "turnover": 0.3089616063504604,
+   "sharpe_worst_half": 0.5303899150974744,
+   "test_months": 29,
+   "score": 2.6,
+   "reliable": true
+  },
+  {
+   "model": "black_litterman",
+   "annual_return": 0.1780309655672041,
+   "annual_vol": 0.293403238246229,
+   "sharpe": 0.6337805731364337,
+   "sortino": 1.0908944435274015,
+   "max_drawdown": -0.225480127272363,
+   "es_h": 0.19514813951657217,
+   "turnover": 0.49083962443783336,
+   "sharpe_worst_half": -0.20360914598383736,
+   "test_months": 29,
+   "score": 1.2,
+   "reliable": true
+  }
+ ],
+ "benchmark": {
+  "model": "equal_weight",
+  "annual_return": 0.14188902580090157,
+  "annual_vol": 0.10986350026781184,
+  "sharpe": 1.0844292583172725,
+  "sortino": 2.2863875532431623,
+  "max_drawdown": -0.08834363510801502,
+  "es_h": 0.07950617524699527,
+  "turnover": 0.0,
+  "sharpe_worst_half": 0.6094854892992759,
+  "test_months": 29
+ },
+ "beats_benchmark": false,
+ "errors": {}
+}

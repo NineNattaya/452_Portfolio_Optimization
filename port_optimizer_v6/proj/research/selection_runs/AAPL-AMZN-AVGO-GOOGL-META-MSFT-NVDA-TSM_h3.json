@@ -1,0 +1,88 @@
+{
+ "status": "ok",
+ "selected": "hrp",
+ "reason": "คะแนนรวมสูงสุดจาก walk-forward 83 เดือน (train 36 เดือน เลื่อนทีละ 3 เดือน) โดยใช้ข้อมูลก่อนวันตัดสินใจเท่านั้น",
+ "horizon": 3,
+ "assets": [
+  "AAPL",
+  "AMZN",
+  "AVGO",
+  "GOOGL",
+  "META",
+  "MSFT",
+  "NVDA",
+  "TSM"
+ ],
+ "window": 36,
+ "rebalance_months": 3,
+ "test_months": 83,
+ "min_test_months": 24,
+ "data_period": [
+  "2017-01-31",
+  "2026-11-30"
+ ],
+ "test_period": [
+  "2020-01-31",
+  "2026-11-30"
+ ],
+ "table": [
+  {
+   "model": "hrp",
+   "annual_return": 0.32094723551214055,
+   "annual_vol": 0.22325580622402602,
+   "sharpe": 1.2801374746857144,
+   "sortino": 2.4543087542102824,
+   "max_drawdown": -0.3317251536864252,
+   "es_h": 0.1627625944703504,
+   "turnover": 0.08929624204857604,
+   "sharpe_worst_half": 1.2038516645174404,
+   "test_months": 83,
+   "score": 2.65,
+   "reliable": true
+  },
+  {
+   "model": "markowitz",
+   "annual_return": 0.3540647926704976,
+   "annual_vol": 0.2983714218241103,
+   "sharpe": 1.1025086823236465,
+   "sortino": 2.278270619034686,
+   "max_drawdown": -0.32102562999401996,
+   "es_h": 0.17709211451463364,
+   "turnover": 0.3983109739059613,
+   "sharpe_worst_half": 1.0590650780601147,
+   "test_months": 83,
+   "score": 2.15,
+   "reliable": true
+  },
+  {
+   "model": "black_litterman",
+   "annual_return": 0.4082771668536138,
+   "annual_vol": 0.3526649190685008,
+   "sharpe": 1.0987691540616094,
+   "sortino": 2.0532058912196334,
+   "max_drawdown": -0.47368804773712436,
+   "es_h": 0.24781953436248783,
+   "turnover": 0.6853395776669842,
+   "sharpe_worst_half": 0.9545543058365327,
+   "test_months": 83,
+   "score": 1.2,
+   "reliable": true
+  }
+ ],
+ "benchmark": {
+  "model": "equal_weight",
+  "annual_return": 0.35287624612791935,
+  "annual_vol": 0.24383117734171192,
+  "sharpe": 1.2910925526498371,
+  "sortino": 2.5409697005159066,
+  "max_drawdown": -0.36183230506574093,
+  "es_h": 0.17218673379662727,
+  "turnover": 0.0,
+  "sharpe_worst_half": 1.198968632697112,
+  "test_months": 83
+ },
+ "beats_benchmark": false,
+ "errors": {
+  "risk_parity": "risk parity: ABNORMAL: "
+ }
+}
