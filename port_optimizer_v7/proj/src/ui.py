@@ -5,8 +5,8 @@ from urllib.parse import quote
 from . import assets as AS
 
 PAL = {
- 'dark': dict(BG='#0B1220', PANEL='#111C30', PANEL2='#18263D', BORDER='#263752', TEXT='#EAF1FC', MUTED='#91A2BC', EMERALD='#4F8CFF', POS='#34D399', NEG='#F87171', BLUE='#75A7FF', GRAY='#9AAAC0', AMBER='#F4C45E', ONACC='#071326', GRID='rgba(145,162,188,.15)'),
- 'light': dict(BG='#EEF3FA', PANEL='#FFFFFF', PANEL2='#F4F7FC', BORDER='#DCE5F1', TEXT='#14233B', MUTED='#667791', EMERALD='#2563EB', POS='#059669', NEG='#DC5555', BLUE='#4F83E8', GRAY='#78879C', AMBER='#D99A16', ONACC='#FFFFFF', GRID='rgba(102,119,145,.15)')}
+ 'dark': dict(BG='#0B1220', PANEL='#111C30', PANEL2='#18263D', NAVBG='#152642', BORDER='#263752', TEXT='#EAF1FC', MUTED='#91A2BC', EMERALD='#4F8CFF', POS='#34D399', NEG='#F87171', BLUE='#75A7FF', GRAY='#9AAAC0', AMBER='#F4C45E', ONACC='#071326', GRID='rgba(145,162,188,.15)'),
+ 'light': dict(BG='#EEF3FA', PANEL='#FFFFFF', PANEL2='#F4F7FC', NAVBG='#FFFFFF', BORDER='#DCE5F1', TEXT='#14233B', MUTED='#667791', EMERALD='#2563EB', POS='#059669', NEG='#DC5555', BLUE='#4F83E8', GRAY='#78879C', AMBER='#D99A16', ONACC='#FFFFFF', GRID='rgba(102,119,145,.15)')}
 FONT = "Inter,'IBM Plex Sans Thai',system-ui,sans-serif"
 COL = ['#2563EB', '#10B981', '#F4B740', '#7C6EE6', '#35B8D5', '#EF8B67', '#7B8CA8', '#56A88A', '#8B9CF5', '#D39B64']
 CFG = {'displaylogo': False, 'responsive': True, 'modeBarButtonsToRemove': ['lasso2d', 'select2d']}
@@ -22,13 +22,12 @@ def svg(name, size=18, sw=2):
     return (f'<svg xmlns="http://www.w3.org/2000/svg" width="{size}" height="{size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" '
             f'stroke-width="{sw}" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">{ICONS[name]}</svg>')
 def _mask(name):
-    s = f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="black" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">{ICONS[name]}</svg>'
-    return f'url("data:image/svg+xml;utf8,{quote(s)}")'
-
+    shape = f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="black" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">{ICONS[name]}</svg>'
+    return f'url("data:image/svg+xml;utf8,{quote(shape, safe="")}")'
 # ---------- plotly: template แยกตามธีม (เปลี่ยนธีมแล้วข้อความ เส้นกริด tooltip เปลี่ยนตามทันที ไม่ต้อง reload) ----------
 def _tpl(p):
     ax = dict(gridcolor=p['GRID'], zerolinecolor=p['GRID'], linecolor=p['BORDER'], tickfont=dict(color=p['MUTED'], size=11), title=dict(font=dict(color=p['MUTED'], size=12), standoff=10), automargin=True)
-    return go.layout.Template(layout=dict(font=dict(family=FONT, color=p['TEXT'], size=12), paper_bgcolor='rgba(0,0,0,0)', plot_bgcolor='rgba(0,0,0,0)', colorway=COL,
+    return go.layout.Template(layout=dict(font=dict(family=FONT, color=p['TEXT'], size=12), paper_bgcolor=p['PANEL'], plot_bgcolor=p['PANEL'], colorway=COL,
         xaxis=ax, yaxis=ax, margin=dict(l=8, r=8, t=12, b=8), hovermode='closest',
         hoverlabel=dict(bgcolor=p['PANEL2'], bordercolor=p['BORDER'], font=dict(family=FONT, color=p['TEXT'], size=12)),
         legend=dict(bgcolor='rgba(0,0,0,0)', font=dict(color=p['TEXT'], size=11), title=dict(text='')),
@@ -39,12 +38,12 @@ pio.templates.default = 'port_dark'
 # ---------- CSS ----------
 def css():
     p = pal()
+    nav_icons = ''.join(f'.st-key-navitem-{i} [data-testid=stButton] button::before{{content:"";display:block;flex:0 0 19px;width:19px;height:19px;background-color:currentColor;-webkit-mask:center/contain no-repeat;mask:center/contain no-repeat;-webkit-mask-image:{_mask(icon)};mask-image:{_mask(icon)}}}' for i, (_, icon) in enumerate(NAV))
     # Streamlit renders radio options as labels inside an implementation wrapper
     # whose exact nesting changes between releases. Select the options themselves
     # so the icon masks stay attached to the matching navigation item.
-    nav = ''.join(f'[class*=st-key-nav] [data-testid=stRadioOption]:nth-of-type({i+1})::before{{-webkit-mask-image:{_mask(ic)};mask-image:{_mask(ic)}}}' for i, (_, ic) in enumerate(NAV))
     s = '''
-html,body,[class*=st-],.stApp{font-family:@FONT@}
+html,body,[class*=st-],.stApp{font-family:@FONT@;color-scheme:@SCHEME@}
 .stApp,[data-testid=stAppViewContainer],[data-testid=stMain]{background:@BG@;color:@TEXT@;color-scheme:@SCHEME@}
 #MainMenu,footer,[data-testid=stDecoration],[data-testid=stToolbar]{display:none!important}
 [data-testid=stHeader]{background:transparent}
@@ -57,29 +56,25 @@ h1,h2,h3{letter-spacing:-.01em;color:@TEXT@!important}
 [data-testid=stCaptionContainer],[data-testid=stCaptionContainer] *{color:@MUTED@!important}
 /* top navigation */
 [data-testid=stHeader],[data-testid=stSidebar],[data-testid=stSidebarCollapsedControl]{display:none!important}
-[data-testid=stLayoutWrapper]:has(>.st-key-topnav){position:sticky;top:0;z-index:999}
-.st-key-topnav{background:@PANEL@;border:1px solid @BORDER@;border-radius:0 0 12px 12px;padding:8px 14px;flex-wrap:nowrap!important;align-items:center;gap:14px!important}
+[data-testid=stLayoutWrapper]:has(>.st-key-topnav){position:relative;z-index:999}
+.st-key-topnav{position:sticky!important;top:0;z-index:1000;width:100vw;max-width:100vw;box-sizing:border-box;margin:0 0 22px calc(50% - 50vw);padding:11px clamp(24px,4vw,72px);background:@NAVBG@;border:0;border-bottom:1px solid @BORDER@;border-radius:0 0 16px 16px;display:flex;flex-wrap:nowrap!important;align-items:center;gap:14px!important;box-shadow:0 10px 28px rgba(20,35,59,.18)}
 .st-key-topnav>div{width:auto!important;flex:0 0 auto!important;min-width:0}
-.st-key-topnav>div.st-key-nav{flex:1 1 auto!important}
+.st-key-topnav .st-key-navlinks{flex:1 1 0!important;width:100%!important;min-width:0!important}
+.st-key-topnav .st-key-theme_tg{margin-left:auto!important;flex:0 0 auto!important}
+.st-key-topnav>div:has(.st-key-navlinks){flex:1 1 0!important;width:100%!important;min-width:0!important}
+.st-key-topnav>div:has(.st-key-theme_tg){margin-left:auto!important;flex:0 0 auto!important}
 .brand{display:flex;align-items:center;gap:8px;color:@TEXT@;font-weight:700;font-size:16px;white-space:nowrap}.brand svg{color:@EMERALD@}
-.st-key-nav [data-testid=stRadio],.st-key-nav [data-testid=stRadioGroup]{width:100%}
-.st-key-nav [data-testid=stRadioGroup]{display:flex;flex-wrap:nowrap;justify-content:center;gap:4px}
-[class*=st-key-nav] [data-testid=stRadioOption]{display:flex;align-items:center;gap:8px;margin:0;padding:9px 11px;cursor:pointer;color:@MUTED@;border-bottom:2px solid transparent;border-radius:8px 8px 0 0}
-[class*=st-key-nav] [data-testid=stRadioOption]>div>div:first-child{display:none!important}
-[class*=st-key-nav] [data-testid=stRadioOption] p{white-space:nowrap;font-size:14px;font-weight:500;margin:0;color:inherit!important}
-[class*=st-key-nav] [data-testid=stRadioOption]::before{content:"";flex:0 0 17px;width:17px;height:17px;background-color:currentColor;-webkit-mask:center/contain no-repeat;mask:center/contain no-repeat}
-[class*=st-key-nav] [data-testid=stRadioOption]:hover{background:rgba(16,185,129,.08);color:@TEXT@}
-[class*=st-key-nav] [data-testid=stRadioOption][data-selected=true],[class*=st-key-nav] [data-testid=stRadioOption]:has(input:checked){background:rgba(16,185,129,.13);color:@POS@;border-bottom-color:@EMERALD@}
-[class*=st-key-nav] [data-testid=stRadioOption]:focus-within{outline:2px solid @EMERALD@}
-@media(max-width:1100px){.st-key-topnav{flex-wrap:wrap!important;justify-content:space-between}.st-key-topnav>div.st-key-nav{order:3;flex:1 1 100%!important}}
-@media(max-width:640px){.st-key-nav [data-testid=stRadioGroup]{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:2px}[class*=st-key-nav] [data-testid=stRadioOption]{flex-direction:column;justify-content:flex-start;gap:4px;padding:6px 1px}[class*=st-key-nav] [data-testid=stRadioOption] p{white-space:normal;text-align:center;font-size:10px;line-height:1.2}}
-/* other radios = segmented control */
-[data-testid=stRadioGroup]:not(.st-key-nav *){gap:4px}
-[data-testid=stRadioOption]:not(.st-key-nav *){background:@PANEL2@;border:1px solid @BORDER@;border-radius:8px;padding:5px 12px;margin:0;cursor:pointer}
-[data-testid=stRadioOption]:not(.st-key-nav *)>div>div:first-child{display:none!important}
-[data-testid=stRadioOption]:not(.st-key-nav *):hover{border-color:@EMERALD@}
-[data-testid=stRadioOption]:not(.st-key-nav *):has(input:checked){background:rgba(16,185,129,.2);border-color:@EMERALD@}
-@NAV@
+.st-key-navlinks{display:grid!important;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px!important;align-items:stretch;justify-content:stretch;width:100%;min-width:0}
+.st-key-navlinks>div{flex:1 1 0!important;width:100%!important;min-width:0!important}
+.st-key-navlinks [data-testid=stButton],.st-key-navlinks [data-testid=stButton] button{width:100%;min-width:0}
+.st-key-navlinks [data-testid=stButton] button{display:flex;min-height:48px;border:1px solid transparent;border-radius:12px;background:transparent;color:@TEXT@;justify-content:center;align-items:center;gap:9px;padding:8px 9px;text-align:center;transition:background .16s,border-color .16s,transform .16s}
+.st-key-navlinks [data-testid=stButton] button:hover{background:@PANEL2@;border-color:@BORDER@;transform:translateY(-1px)}
+.st-key-navlinks [data-testid=stButton] button[kind=primary]{background:rgba(37,99,235,.11);border-color:rgba(37,99,235,.16);color:@EMERALD@;box-shadow:none}
+.st-key-navlinks [data-testid=stButton] button p{font-size:12.5px;font-weight:650;color:@TEXT@!important;white-space:nowrap;text-align:center;line-height:1.15;margin:0}
+.st-key-navlinks [data-testid=stButton] button[kind=primary] p{color:@EMERALD@!important}
+@NAV_ICONS@
+@media(max-width:1180px){.st-key-topnav{flex-wrap:wrap!important;justify-content:space-between}.st-key-topnav>div.st-key-navlinks{order:3;flex:1 1 100%!important}}
+@media(max-width:680px){.st-key-navlinks{grid-template-columns:repeat(5,minmax(0,1fr));gap:2px!important}.st-key-navlinks [data-testid=stButton] button{flex-direction:column;gap:3px;padding:6px 2px}.st-key-navlinks [data-testid=stButton] button p{font-size:9px;white-space:normal}}
 /* page */
 .pagehead{margin:0 0 1.1rem}.pagehead h1{font-size:1.7rem;font-weight:700;margin:0;padding:0;color:@TEXT@}
 .pagehead p{color:@MUTED@!important;margin:.25rem 0 0;font-size:.95rem}
@@ -164,15 +159,11 @@ span[data-baseweb=tag]{background:@PANEL2@!important;color:@TEXT@!important}
 [data-testid=stSpinner] *{color:@MUTED@!important}
 .st-key-persist{display:none}
 .hd{margin:.2rem 0 .4rem;font-weight:600;color:@TEXT@;font-size:1rem}
-/* dashboard refresh */
+/* dashboard polish */
 .block-container{padding-top:1rem;padding-bottom:3.5rem;max-width:1480px}
 .stApp{background-image:radial-gradient(ellipse at 18% 0%,rgba(37,99,235,.07),transparent 38%)}
-.st-key-topnav{margin:0 0 1.6rem;background:@PANEL@;border-radius:16px;padding:10px 16px;box-shadow:0 8px 26px rgba(20,35,59,.08)}
+.block-container{padding-top:0!important}
 .brand{font-size:17px;letter-spacing:-.02em}.brand svg{background:rgba(37,99,235,.12);box-sizing:content-box;padding:7px;border-radius:11px;color:@EMERALD@}
-.st-key-nav [data-testid=stRadioGroup]{gap:6px}
-[class*=st-key-nav] [data-testid=stRadioOption]{border:0;border-radius:10px;padding:10px 13px;transition:background .18s,color .18s}
-[class*=st-key-nav] [data-testid=stRadioOption][data-selected=true],[class*=st-key-nav] [data-testid=stRadioOption]:has(input:checked){background:rgba(37,99,235,.12);color:@EMERALD@;border-bottom-color:transparent}
-[class*=st-key-nav] [data-testid=stRadioOption]:hover{background:rgba(37,99,235,.08);color:@EMERALD@}
 .pagehead{margin:0 0 1.25rem}.pagehead h1{font-size:2rem;letter-spacing:-.035em}.pagehead p{font-size:.92rem}
 .sect{color:@EMERALD@;letter-spacing:.1em;margin:1.8rem 0 .75rem}
 [class*=st-key-card-]{border-radius:16px;padding:1.25rem 1.35rem 1.1rem;box-shadow:0 5px 20px rgba(20,35,59,.045);transition:border-color .18s,box-shadow .18s}
@@ -187,11 +178,31 @@ span[data-baseweb=tag]{background:@PANEL2@!important;color:@TEXT@!important}
 [data-testid=stDataFrame],[data-testid=stTable]{border:1px solid @BORDER@;border-radius:13px;overflow:hidden}
 .stButton>button{transition:transform .15s,box-shadow .15s}.stButton>button[kind=primary]{background:linear-gradient(135deg,@EMERALD@,#3978E8);box-shadow:0 5px 14px rgba(37,99,235,.2)}
 .stButton>button[kind=primary]:hover{box-shadow:0 8px 20px rgba(37,99,235,.28);transform:translateY(-1px)}
-[data-testid=stPlotlyChart]{border-radius:12px}
-@media(max-width:768px){.block-container{padding:0 .9rem 2rem}.st-key-topnav{margin:.45rem 0 1.1rem;padding:8px 10px}.pagehead h1{font-size:1.65rem}}
+[data-testid=stPlotlyChart]{border-radius:12px;background:@PANEL@!important}
+/* calendar: use theme-aware text and circular day cells */
+[data-testid=stDateInput] [role=group],[data-testid=stDateInput] [role=spinbutton],[data-testid=stDateInput] [data-type=literal],[data-testid=stDateInput] input{color:@TEXT@!important;-webkit-text-fill-color:@TEXT@!important}
+[data-testid=stDateInput] [role=group]{background:@PANEL2@!important;border:1px solid @BORDER@!important;border-radius:11px!important;min-height:44px}
+.react-aria-Popover,[data-baseweb=calendar]{background:@PANEL@!important;color:@TEXT@!important;border:1px solid @BORDER@;border-radius:14px}
+.react-aria-Popover [role=gridcell],.react-aria-Popover [role=gridcell] *,[data-baseweb=calendar] [role=gridcell],[data-baseweb=calendar] [role=gridcell] *,.react-aria-CalendarCell,.react-aria-CalendarGridCell{background:transparent!important;color:@TEXT@!important}
+.react-aria-Popover [role=gridcell] button,[data-baseweb=calendar] [role=gridcell] button,[data-baseweb=calendar] button[aria-label],.react-aria-CalendarCell button,.react-aria-CalendarGridCell button{width:36px;height:36px;min-width:36px;padding:0!important;border-radius:50%!important;background:transparent!important;border:0!important;display:inline-flex;align-items:center;justify-content:center}
+.react-aria-Popover [role=gridcell] button:hover,[data-baseweb=calendar] [role=gridcell] button:hover{background:@PANEL2@!important;border-radius:50%!important}
+.react-aria-Popover [role=gridcell][aria-selected=true],.react-aria-Popover [role=gridcell] button[aria-selected=true],.react-aria-Popover [role=gridcell] button[aria-pressed=true],[data-baseweb=calendar] [aria-selected=true],.react-aria-CalendarCell[data-selected],.react-aria-CalendarCell[data-selection-start],.react-aria-CalendarCell[data-selection-end],.react-aria-CalendarGridCell[data-selected],.react-aria-CalendarGridCell[data-selection-start],.react-aria-CalendarGridCell[data-selection-end]{background:@EMERALD@!important;color:@ONACC@!important;border-radius:50%!important}
+.react-aria-Popover [role=gridcell][aria-selected=true] *,[data-baseweb=calendar] [aria-selected=true] *{color:@ONACC@!important;-webkit-text-fill-color:@ONACC@!important}
+.react-aria-Popover button,.react-aria-Popover [role=option]{color:@TEXT@!important}
+.react-aria-Popover [role=listbox] [role=option],.react-aria-Popover [role=listbox] [role=option] *,.react-aria-Popover [role=listbox] button{color:@TEXT@!important;-webkit-text-fill-color:@TEXT@!important;opacity:1!important}
+.react-aria-Popover [role=listbox] [role=option]:hover,.react-aria-Popover [role=listbox] button:hover{background:@PANEL2@!important}
+.react-aria-Popover [role=listbox] [role=option][aria-selected=true],.react-aria-Popover [role=listbox] button[aria-pressed=true]{background:@EMERALD@!important;color:@ONACC@!important;-webkit-text-fill-color:@ONACC@!important;border-radius:8px}
+.react-aria-Popover [role=listbox] [aria-disabled=true],.react-aria-Popover [role=listbox] button:disabled{color:@MUTED@!important;-webkit-text-fill-color:@MUTED@!important;opacity:1!important}
+.react-aria-Popover [aria-disabled=true],.react-aria-Popover button:disabled{color:@MUTED@!important;-webkit-text-fill-color:@MUTED@!important;opacity:1!important}
+/* select/date preset menus are portaled outside their widget; force readable theme colors */
+[role=listbox],[role=menu],[data-testid=stSelectboxVirtualDropdown],[data-baseweb=menu]{background:@PANEL@!important;color:@TEXT@!important}
+[role=listbox] [role=option],[role=listbox] [role=option] *,[role=menu] [role=menuitem],[role=menu] [role=menuitem] *,[data-testid=stSelectboxVirtualDropdown] *,[data-baseweb=menu] li,[data-baseweb=menu] li *{color:@TEXT@!important;-webkit-text-fill-color:@TEXT@!important;opacity:1!important}
+[role=listbox] [role=option]:hover,[role=listbox] [role=option][aria-selected=true],[role=menu] [role=menuitem]:hover,[data-testid=stSelectboxVirtualDropdown] [role=option]:hover,[data-testid=stSelectboxVirtualDropdown] [aria-selected=true],[data-baseweb=menu] li:hover{background:@PANEL2@!important}
+[role=listbox] [role=option][aria-disabled=true],[role=menu] [aria-disabled=true]{color:@MUTED@!important;-webkit-text-fill-color:@MUTED@!important}
+@media(max-width:768px){.block-container{padding:0 .9rem 2rem}.st-key-topnav{padding:8px clamp(12px,4vw,32px)}.pagehead h1{font-size:1.65rem}}
 '''
     for k, v in p.items(): s = s.replace(f'@{k}@', v)
-    s = s.replace('@FONT@', FONT).replace('@NAV@', nav).replace('@SCHEME@', theme())
+    s = s.replace('@FONT@', FONT).replace('@SCHEME@', theme()).replace('@NAV_ICONS@', nav_icons)
     st.markdown('<style>@import url("https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=IBM+Plex+Sans+Thai:wght@400;500;600&display=swap");' + s + '</style>', unsafe_allow_html=True)
 
 def _persist():
@@ -211,11 +222,17 @@ def _flip():
     ss = st.session_state; ss['theme'] = 'light' if ss.get('theme_tg') else 'dark'; ss['theme_explicit'] = True; st.query_params['theme'] = ss['theme']
 
 def top_nav():
+    page = st.session_state.get('nav', 'Overview')
     with st.container(key='topnav', horizontal=True, vertical_alignment='center'):
         st.markdown(f'<div class=brand>{svg("trending-up",22,2.2)}Port Optimizer</div>', unsafe_allow_html=True, width='content')
-        page = st.radio('Menu', [n for n, _ in NAV], horizontal=True, label_visibility='collapsed', key='nav')
+        with st.container(key='navlinks', horizontal=True, vertical_alignment='center'):
+            for i, (name, _) in enumerate(NAV):
+                with st.container(key=f'navitem-{i}'):
+                    if st.button(name, key=f'nav_btn_{i}', type='primary' if page == name else 'tertiary', width='stretch'):
+                        st.session_state['nav'] = name
+                        st.rerun()
         st.toggle('Light mode', value=theme() == 'light', key='theme_tg', on_change=_flip)
-    return page
+    return st.session_state.get('nav', 'Overview')
 
 # ---------- layout helpers ----------
 def page_head(title, sub=''): st.markdown(f'<div class=pagehead><h1>{title}</h1><p>{sub}</p></div>', unsafe_allow_html=True)
@@ -250,7 +267,12 @@ def cards(items):
     st.markdown(f'<div class=kpis>{h}</div>', unsafe_allow_html=True)
 
 def chart(f, title, x, y, desc, height=None, top=None, **kw):
-    f.update_layout(template=f'port_{theme()}', xaxis_title=x, yaxis_title=y, title=None, legend_title_text='', showlegend=(len(f.data) > 1) or any(t.type == 'pie' for t in f.data))
+    p = pal()
+    f.update_layout(template=f'port_{theme()}', paper_bgcolor=p['PANEL'], plot_bgcolor=p['PANEL'], font=dict(family=FONT, color=p['TEXT']),
+                    xaxis_title=x, yaxis_title=y, xaxis=dict(tickfont=dict(color=p['TEXT']), title=dict(font=dict(color=p['MUTED']))),
+                    yaxis=dict(tickfont=dict(color=p['TEXT']), title=dict(font=dict(color=p['MUTED']))), title=None, legend_title_text='',
+                    legend=dict(font=dict(color=p['TEXT'])), showlegend=(len(f.data) > 1) or any(t.type == 'pie' for t in f.data))
+    f.update_traces(textfont_color=p['TEXT'], selector=dict(type='scatter'))
     if height: f.update_layout(height=height)
     with card():
         head(title, desc)
@@ -317,11 +339,11 @@ def table_html(d):
             t, sv = _cell(v); num = bool(sv)
             tds += f'<td{" class=n" if num else ""} data-v="{sv or html.escape(str(v))}">{t}</td>'
         body += f'<tr>{tds}</tr>'
-    return f'''<style>*{{box-sizing:border-box}}body{{margin:0;font-family:{FONT};background:transparent;color:{p["TEXT"]};font-size:13px}}
-.w{{overflow:auto;max-height:100vh;border:1px solid {p["BORDER"]};border-radius:8px}}table{{border-collapse:collapse;width:100%}}
+    return f'''<style>*{{box-sizing:border-box}}html,body{{height:100%;background-color:{p["PANEL"]}!important;color:{p["TEXT"]}}}body{{margin:0;font-family:{FONT};background-color:{p["PANEL"]}!important;color:{p["TEXT"]};font-size:13px}}
+.w{{overflow:auto;max-height:100vh;border:1px solid {p["BORDER"]};border-radius:8px;background-color:{p["PANEL"]}}}table{{border-collapse:collapse;width:100%;background-color:{p["PANEL"]}}}
 th{{position:sticky;top:0;background:{p["PANEL2"]};color:{p["MUTED"]};text-align:left;font-weight:600;padding:9px 12px;white-space:nowrap;cursor:pointer;user-select:none;border-bottom:1px solid {p["BORDER"]}}}
 th:hover{{color:{p["TEXT"]}}}th i{{font-style:normal;margin-left:4px;font-size:10px}}
-td{{padding:7px 12px;border-bottom:1px solid {p["BORDER"]};white-space:nowrap}}td.n{{text-align:right;font-variant-numeric:tabular-nums}}th.n{{text-align:right}}
+td{{padding:7px 12px;border-bottom:1px solid {p["BORDER"]};white-space:nowrap;background-color:{p["PANEL"]};color:{p["TEXT"]}}}td.n{{text-align:right;font-variant-numeric:tabular-nums}}th.n{{text-align:right}}
 tr:last-child td{{border-bottom:0}}tr:hover td{{background:{p["PANEL2"]}}}.tk{{display:inline-flex;align-items:center;gap:8px}}
 .ab{{display:inline-flex;align-items:center;justify-content:center}}</style><div class=w><table id=t><thead><tr>{th}</tr></thead><tbody>{body}</tbody></table></div>
 <script>(function(){{var t=document.getElementById("t"),H=t.tHead.rows[0].cells,dir={{}};
@@ -348,5 +370,7 @@ def pie(w, height=380):
         customdata=[AS.name(s) for s in w.index], texttemplate='%{label}<br>%{value:.1f}%', textposition=['inside' if v >= 7 else 'outside' for v in pc],
         textfont=dict(color=['#FFFFFF' if v >= 7 else p['TEXT'] for v in pc], size=11), insidetextorientation='horizontal',
         hovertemplate='<b>%{label}</b> · %{customdata}<br>Allocation: %{value:.2f}%<extra></extra>'))
-    f.update_layout(template=f'port_{theme()}', height=height, showlegend=True, margin=dict(l=8, r=8, t=24, b=8), legend=dict(orientation='h', yanchor='top', y=-.02, xanchor='center', x=.5, font=dict(size=11, color=p['TEXT'])))
+    f.update_layout(template=f'port_{theme()}', paper_bgcolor=p['PANEL'], plot_bgcolor=p['PANEL'], font=dict(family=FONT, color=p['TEXT']),
+                    height=height, showlegend=True, margin=dict(l=8, r=8, t=24, b=8),
+                    legend=dict(orientation='h', yanchor='top', y=-.02, xanchor='center', x=.5, font=dict(size=11, color=p['TEXT'])))
     return f

@@ -25,7 +25,7 @@ lo = min(x.index[0] for x in prices.values()).date(); hi = max(x.index[-1] for x
 def date_range(k):
     """ตัวเลือกช่วงเวลา (UI เท่านั้น) คืนค่า (start,end) หรือ None ถ้ายังเลือกไม่ครบ"""
     a, b = st.columns([1, 2]); n = a.selectbox('ช่วงย้อนหลัง', ['กำหนดเอง', 1, 3, 5, 10], key=k + '_n', format_func=lambda v: v if isinstance(v, str) else f'{v} ปีล่าสุด')
-    rng = b.date_input('ช่วงวันที่', (lo, hi), lo, hi, key=k + '_r', disabled=n != 'กำหนดเอง')
+    rng = b.date_input('ช่วงวันที่', (lo, hi), lo, hi, key=k + '_r', disabled=n != 'กำหนดเอง', format='DD/MM/YYYY')
     if n != 'กำหนดเอง': rng = ((pd.Timestamp(hi) - pd.DateOffset(years=n)).date(), hi)
     if len(rng) < 2: ui.empty('เลือกวันสิ้นสุด', 'กรุณาเลือกวันที่สิ้นสุดของช่วงเวลา', 'calendar-range'); return None
     return rng
