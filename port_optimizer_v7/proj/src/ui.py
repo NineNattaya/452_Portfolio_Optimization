@@ -132,7 +132,8 @@ h1,h2,h3{letter-spacing:-.01em;color:@TEXT@!important}
 body,[data-testid=stSelectboxVirtualDropdown]{background:@PANEL@!important}
 [data-testid=stSelectboxVirtualDropdown] *{color:@TEXT@!important}
 [data-testid=stSelectboxVirtualDropdown] [role=option]:hover,[data-testid=stSelectboxVirtualDropdown] [role=option][aria-selected=true]{background:@PANEL2@!important}
-[data-testid=stTextInputRootElement],[data-testid=stNumberInputContainer],.react-aria-ComboBox>div,[data-testid=stDateInput] [role=group],[data-testid=stDateInput] .react-aria-Group{background:@PANEL2@!important;border-color:@BORDER@!important}
+[data-testid=stTextInputRootElement],[data-testid=stNumberInputContainer],.react-aria-ComboBox>div,[data-testid=stDateInputField],[data-testid=stDateInput] [role=group],[data-testid=stDateInput] .react-aria-Group{background:@PANEL2@!important;border-color:@BORDER@!important;color:@TEXT@!important}
+[data-testid=stDateInput] [role=group] [role=spinbutton],[data-testid=stDateInput] [role=group] [data-type=literal]{color:@TEXT@!important;-webkit-text-fill-color:@TEXT@!important}
 input::placeholder{color:@MUTED@!important;-webkit-text-fill-color:@MUTED@!important}
 [data-testid=stNumberInputContainer] button{color:@TEXT@!important}
 .react-aria-Popover,.react-aria-Popover [role=listbox],.react-aria-Popover [role=dialog]{background:@PANEL@!important;color:@TEXT@!important}

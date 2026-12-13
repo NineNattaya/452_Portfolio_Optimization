@@ -130,7 +130,8 @@ def select_model(sym,horizon=3,rf=RF):
     validate_request(sym,horizon); out=_select(tuple(sorted(sym)),horizon,rf)
     try:
         LOG.mkdir(parents=True,exist_ok=True); f=LOG/f"{'-'.join(sorted(sym))}_h{horizon}.json"
-        json.dump({k:v for k,v in out.items() if k!='curves'},open(f,'w'),ensure_ascii=False,indent=1,default=float)
+        with f.open('w',encoding='utf-8') as fp:
+            json.dump({k:v for k,v in out.items() if k!='curves'},fp,ensure_ascii=False,indent=1,default=float)
     except OSError: pass
     return out
 def analyze(sym,horizon=3,amount=None,rf=RF):

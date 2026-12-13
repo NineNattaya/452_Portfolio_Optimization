@@ -30,6 +30,14 @@ def test_python_entrypoints_validate():
     for f in (P.analyze,P.optimize,P.backtest,P.select_model):
         with pytest.raises(ValueError): f(S[:4])
         with pytest.raises(ValueError): f(list(data.load()[0])[:9])
+def test_select_model_writes_utf8_selection_report(monkeypatch,tmp_path):
+    out={'status':'ok','selected':'hrp','reason':'ภาษาไทย','curves':None}
+    monkeypatch.setattr(P,'LOG',tmp_path)
+    monkeypatch.setattr(P,'_select',lambda *args:out)
+    result=P.select_model(S,3)
+    report=tmp_path/f"{'-'.join(sorted(S))}_h3.json"
+    assert result is out and report.is_file()
+    assert 'ภาษาไทย' in report.read_text(encoding='utf-8')
 def test_model_selection_walk_forward_no_leak(monkeypatch):
     P._select.cache_clear(); a=P._select(tuple(sorted(S)),3,P.RF)
     # เปลี่ยนข้อมูลช่วงท้ายสุด 12 เดือน: น้ำหนักช่วงก่อนหน้า (ใช้ train ก่อนวันนั้น) ต้องไม่เปลี่ยน
