@@ -5,10 +5,10 @@ from urllib.parse import quote
 from . import assets as AS
 
 PAL = {
- 'dark': dict(BG='#0B1220', PANEL='#111B2E', PANEL2='#17233B', BORDER='#22314D', TEXT='#E6EDF7', MUTED='#8EA0BA', EMERALD='#10B981', POS='#34D399', NEG='#F87171', BLUE='#6B8CBF', GRAY='#94A3B8', AMBER='#F2B35E', ONACC='#04130D', GRID='rgba(142,160,186,.14)'),
- 'light': dict(BG='#F3F6FB', PANEL='#FFFFFF', PANEL2='#EDF1F8', BORDER='#D3DCEA', TEXT='#0F1B2D', MUTED='#52627C', EMERALD='#059669', POS='#047857', NEG='#B91C1C', BLUE='#4A6FA5', GRAY='#64748B', AMBER='#B45309', ONACC='#FFFFFF', GRID='rgba(82,98,124,.16)')}
+ 'dark': dict(BG='#0B1220', PANEL='#111C30', PANEL2='#18263D', BORDER='#263752', TEXT='#EAF1FC', MUTED='#91A2BC', EMERALD='#4F8CFF', POS='#34D399', NEG='#F87171', BLUE='#75A7FF', GRAY='#9AAAC0', AMBER='#F4C45E', ONACC='#071326', GRID='rgba(145,162,188,.15)'),
+ 'light': dict(BG='#EEF3FA', PANEL='#FFFFFF', PANEL2='#F4F7FC', BORDER='#DCE5F1', TEXT='#14233B', MUTED='#667791', EMERALD='#2563EB', POS='#059669', NEG='#DC5555', BLUE='#4F83E8', GRAY='#78879C', AMBER='#D99A16', ONACC='#FFFFFF', GRID='rgba(102,119,145,.15)')}
 FONT = "Inter,'IBM Plex Sans Thai',system-ui,sans-serif"
-COL = ['#10B981', '#6B8CBF', '#A78BFA', '#F2B35E', '#5EC4D6', '#E58FB1', '#94A3B8', '#9ACB6B', '#7F9CF5', '#D6A77A']
+COL = ['#2563EB', '#10B981', '#F4B740', '#7C6EE6', '#35B8D5', '#EF8B67', '#7B8CA8', '#56A88A', '#8B9CF5', '#D39B64']
 CFG = {'displaylogo': False, 'responsive': True, 'modeBarButtonsToRemove': ['lasso2d', 'select2d']}
 ICONS = json.loads((pathlib.Path(__file__).parent / 'icons.json').read_text())
 NAV = [('Overview', 'layout-dashboard'), ('Stock Analysis', 'chart-no-axes-combined'), ('Stock Comparison', 'arrow-left-right'),
@@ -39,7 +39,10 @@ pio.templates.default = 'port_dark'
 # ---------- CSS ----------
 def css():
     p = pal()
-    nav = ''.join(f'[class*=st-key-nav] [data-testid=stRadioGroup]>div:nth-of-type({i+1}) [data-testid=stRadioOption]::before{{-webkit-mask-image:{_mask(ic)};mask-image:{_mask(ic)}}}' for i, (_, ic) in enumerate(NAV))
+    # Streamlit renders radio options as labels inside an implementation wrapper
+    # whose exact nesting changes between releases. Select the options themselves
+    # so the icon masks stay attached to the matching navigation item.
+    nav = ''.join(f'[class*=st-key-nav] [data-testid=stRadioOption]:nth-of-type({i+1})::before{{-webkit-mask-image:{_mask(ic)};mask-image:{_mask(ic)}}}' for i, (_, ic) in enumerate(NAV))
     s = '''
 html,body,[class*=st-],.stApp{font-family:@FONT@}
 .stApp,[data-testid=stAppViewContainer],[data-testid=stMain]{background:@BG@;color:@TEXT@;color-scheme:@SCHEME@}
@@ -161,6 +164,31 @@ span[data-baseweb=tag]{background:@PANEL2@!important;color:@TEXT@!important}
 [data-testid=stSpinner] *{color:@MUTED@!important}
 .st-key-persist{display:none}
 .hd{margin:.2rem 0 .4rem;font-weight:600;color:@TEXT@;font-size:1rem}
+/* dashboard refresh */
+.block-container{padding-top:1rem;padding-bottom:3.5rem;max-width:1480px}
+.stApp{background-image:radial-gradient(ellipse at 18% 0%,rgba(37,99,235,.07),transparent 38%)}
+.st-key-topnav{margin:0 0 1.6rem;background:@PANEL@;border-radius:16px;padding:10px 16px;box-shadow:0 8px 26px rgba(20,35,59,.08)}
+.brand{font-size:17px;letter-spacing:-.02em}.brand svg{background:rgba(37,99,235,.12);box-sizing:content-box;padding:7px;border-radius:11px;color:@EMERALD@}
+.st-key-nav [data-testid=stRadioGroup]{gap:6px}
+[class*=st-key-nav] [data-testid=stRadioOption]{border:0;border-radius:10px;padding:10px 13px;transition:background .18s,color .18s}
+[class*=st-key-nav] [data-testid=stRadioOption][data-selected=true],[class*=st-key-nav] [data-testid=stRadioOption]:has(input:checked){background:rgba(37,99,235,.12);color:@EMERALD@;border-bottom-color:transparent}
+[class*=st-key-nav] [data-testid=stRadioOption]:hover{background:rgba(37,99,235,.08);color:@EMERALD@}
+.pagehead{margin:0 0 1.25rem}.pagehead h1{font-size:2rem;letter-spacing:-.035em}.pagehead p{font-size:.92rem}
+.sect{color:@EMERALD@;letter-spacing:.1em;margin:1.8rem 0 .75rem}
+[class*=st-key-card-]{border-radius:16px;padding:1.25rem 1.35rem 1.1rem;box-shadow:0 5px 20px rgba(20,35,59,.045);transition:border-color .18s,box-shadow .18s}
+[class*=st-key-card-]:hover{border-color:rgba(37,99,235,.35);box-shadow:0 8px 26px rgba(20,35,59,.075)}
+.kpis{gap:14px}.kpi{border-radius:15px;padding:16px 18px;box-shadow:0 4px 16px rgba(20,35,59,.04);transition:transform .18s,box-shadow .18s}.kpi:hover{transform:translateY(-2px);box-shadow:0 9px 22px rgba(20,35,59,.09)}
+.kpi .top{font-size:.78rem;letter-spacing:.01em}.kpi .tk{font-size:1.55rem;letter-spacing:-.035em}.kpi .val{font-size:1.15rem}
+.kpi.a-green{background:linear-gradient(135deg,rgba(16,185,129,.11),@PANEL@ 72%);border-color:rgba(16,185,129,.3);border-left:3px solid #10B981}
+.kpi.a-blue{background:linear-gradient(135deg,rgba(37,99,235,.12),@PANEL@ 72%);border-color:rgba(37,99,235,.27);border-left:3px solid @EMERALD@}
+.kpi.a-amber{background:linear-gradient(135deg,rgba(244,183,64,.15),@PANEL@ 72%);border-color:rgba(217,154,22,.3);border-left:3px solid @AMBER@}
+.kpi.a-red{background:linear-gradient(135deg,rgba(220,85,85,.11),@PANEL@ 72%);border-color:rgba(220,85,85,.28);border-left:3px solid @NEG@}
+.chip{border-radius:11px;padding:5px 12px 5px 5px}.empty{border-radius:16px}
+[data-testid=stDataFrame],[data-testid=stTable]{border:1px solid @BORDER@;border-radius:13px;overflow:hidden}
+.stButton>button{transition:transform .15s,box-shadow .15s}.stButton>button[kind=primary]{background:linear-gradient(135deg,@EMERALD@,#3978E8);box-shadow:0 5px 14px rgba(37,99,235,.2)}
+.stButton>button[kind=primary]:hover{box-shadow:0 8px 20px rgba(37,99,235,.28);transform:translateY(-1px)}
+[data-testid=stPlotlyChart]{border-radius:12px}
+@media(max-width:768px){.block-container{padding:0 .9rem 2rem}.st-key-topnav{margin:.45rem 0 1.1rem;padding:8px 10px}.pagehead h1{font-size:1.65rem}}
 '''
     for k, v in p.items(): s = s.replace(f'@{k}@', v)
     s = s.replace('@FONT@', FONT).replace('@NAV@', nav).replace('@SCHEME@', theme())
