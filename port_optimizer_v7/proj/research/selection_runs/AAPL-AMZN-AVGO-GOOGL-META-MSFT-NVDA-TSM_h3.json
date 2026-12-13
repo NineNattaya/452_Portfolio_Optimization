@@ -37,7 +37,21 @@
    "turnover": 0.08929624204857604,
    "sharpe_worst_half": 1.2038516645174404,
    "test_months": 83,
-   "score": 2.65,
+   "score": 3.2,
+   "reliable": true
+  },
+  {
+   "model": "risk_parity",
+   "annual_return": 0.333388080425413,
+   "annual_vol": 0.23136090844928894,
+   "sharpe": 1.2843325661036316,
+   "sortino": 2.482966052603583,
+   "max_drawdown": -0.3481717948810854,
+   "es_h": 0.16738275060652535,
+   "turnover": 0.041154128523085476,
+   "sharpe_worst_half": 1.184209178346316,
+   "test_months": 83,
+   "score": 3.1,
    "reliable": true
   },
   {
@@ -51,7 +65,7 @@
    "turnover": 0.3983109739059613,
    "sharpe_worst_half": 1.0590650780601147,
    "test_months": 83,
-   "score": 2.15,
+   "score": 2.4,
    "reliable": true
   },
   {
@@ -65,7 +79,7 @@
    "turnover": 0.6853395776669842,
    "sharpe_worst_half": 0.9545543058365327,
    "test_months": 83,
-   "score": 1.2,
+   "score": 1.2999999999999998,
    "reliable": true
   }
  ],
@@ -82,7 +96,5 @@
   "test_months": 83
  },
  "beats_benchmark": false,
- "errors": {
-  "risk_parity": "risk parity: ABNORMAL: "
- }
+ "errors": {}
 }

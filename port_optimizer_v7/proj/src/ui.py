@@ -129,6 +129,16 @@ h1,h2,h3{letter-spacing:-.01em;color:@TEXT@!important}
 [class*=st-key-ac_] [data-testid=stMarkdownContainer]{margin:0!important}
 .ac{height:106px;box-sizing:border-box;overflow:hidden}
 /* widgets */
+body,[data-testid=stSelectboxVirtualDropdown]{background:@PANEL@!important}
+[data-testid=stSelectboxVirtualDropdown] *{color:@TEXT@!important}
+[data-testid=stSelectboxVirtualDropdown] [role=option]:hover,[data-testid=stSelectboxVirtualDropdown] [role=option][aria-selected=true]{background:@PANEL2@!important}
+[data-testid=stTextInputRootElement],[data-testid=stNumberInputContainer],.react-aria-ComboBox>div,[data-testid=stDateInput] [role=group],[data-testid=stDateInput] .react-aria-Group{background:@PANEL2@!important;border-color:@BORDER@!important}
+input::placeholder{color:@MUTED@!important;-webkit-text-fill-color:@MUTED@!important}
+[data-testid=stNumberInputContainer] button{color:@TEXT@!important}
+.react-aria-Popover,.react-aria-Popover [role=listbox],.react-aria-Popover [role=dialog]{background:@PANEL@!important;color:@TEXT@!important}
+.react-aria-Popover [role=option] *,.react-aria-Popover [role=gridcell],.react-aria-Popover button,.react-aria-Popover h2{color:@TEXT@!important}
+.react-aria-Popover [role=option]:hover{background:@PANEL2@!important}
+
 div[data-baseweb=select]>div,div[data-baseweb=input]>div,[data-testid=stDateInput] div[data-baseweb=input],[data-testid=stNumberInput] div[data-baseweb=input]{background:@PANEL2@!important;border-color:@BORDER@!important;border-radius:8px}
 div[data-baseweb=select] *,div[data-baseweb=input] input,input,textarea{color:@TEXT@!important;-webkit-text-fill-color:@TEXT@!important}
 div[data-baseweb=select] svg,[data-testid=stNumberInput] button svg{fill:@MUTED@;color:@MUTED@}
@@ -297,7 +307,7 @@ def table(title, d, desc='คลิกหัวคอลัมน์เพื่
         head(title, desc)
         if filters: d = filters(d)
         if d.empty: empty('ไม่พบข้อมูลที่ตรงกับตัวกรอง', 'ลองล้างตัวกรองหรือเลือกช่วงข้อมูลใหม่', 'inbox'); return
-        st.iframe(table_html(d), height=int(min(470, 44 + 35 * len(d))))
+        st.iframe(table_html(d), height=int(min(520, 48 + 38 * len(d))))
 
 # ---------- pie: สีต่อสินทรัพย์คงที่ทุกกราฟ ----------
 def pie_colors(labels): return [AS.color(s) for s in labels]

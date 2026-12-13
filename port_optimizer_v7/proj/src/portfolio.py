@@ -34,9 +34,13 @@ def weights(R,model,delta=2.5,tau=.05,rf=RF):
     if model=='risk_parity':
         # convex formulation: min 0.5 y'Cy - mean(log y)
         C=S/np.sqrt(np.outer(np.diag(S),np.diag(S))); s=np.sqrt(np.diag(S))
-        o=minimize(lambda y:.5*y@C@y-np.log(y).mean(),np.ones(n),jac=lambda y:C@y-1/(n*y),bounds=[(1e-8,None)]*n,method='L-BFGS-B',options={'ftol':1e-15,'gtol':1e-10})
-        if not o.success: raise RuntimeError('risk parity: '+str(o.message))
-        w=o.x/s; return w/w.sum()
+        y=np.ones(n)/np.sqrt(n)
+        for _ in range(10000):
+            for i in range(n):
+                off=C[i]@y-C[i,i]*y[i]; y[i]=(-off+np.sqrt(off*off+4*C[i,i]/n))/(2*C[i,i])
+            if np.abs(y*(C@y)-1/n).max()<1e-10: break
+        else: raise RuntimeError('risk parity: ไม่ลู่เข้า')
+        w=y/s; return w/w.sum()
     if model=='hrp':
         d=np.sqrt(np.clip((1-R.corr().values)/2,0,1)); np.fill_diagonal(d,0)
         order=list(leaves_list(linkage(squareform(d,checks=False),'single'))); w=np.ones(n); groups=[order]
@@ -126,7 +130,7 @@ def select_model(sym,horizon=3,rf=RF):
     validate_request(sym,horizon); out=_select(tuple(sorted(sym)),horizon,rf)
     try:
         LOG.mkdir(parents=True,exist_ok=True); f=LOG/f"{'-'.join(sorted(sym))}_h{horizon}.json"
-        if not f.exists(): json.dump({k:v for k,v in out.items() if k!='curves'},open(f,'w'),ensure_ascii=False,indent=1,default=float)
+        json.dump({k:v for k,v in out.items() if k!='curves'},open(f,'w'),ensure_ascii=False,indent=1,default=float)
     except OSError: pass
     return out
 def analyze(sym,horizon=3,amount=None,rf=RF):
