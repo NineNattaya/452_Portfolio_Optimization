@@ -9,7 +9,12 @@ PAL = {
  'light': dict(BG='#EEF3FA', PANEL='#FFFFFF', PANEL2='#F4F7FC', NAVBG='#FFFFFF', BORDER='#DCE5F1', TEXT='#14233B', MUTED='#667791', EMERALD='#2563EB', POS='#059669', NEG='#DC5555', BLUE='#4F83E8', GRAY='#78879C', AMBER='#D99A16', ONACC='#FFFFFF', GRID='rgba(102,119,145,.15)')}
 FONT = "Inter,'IBM Plex Sans Thai',system-ui,sans-serif"
 COL = ['#2563EB', '#10B981', '#F4B740', '#7C6EE6', '#35B8D5', '#EF8B67', '#7B8CA8', '#56A88A', '#8B9CF5', '#D39B64']
-CFG = {'displaylogo': False, 'responsive': True, 'modeBarButtonsToRemove': ['lasso2d', 'select2d']}
+CFG = {
+    'displaylogo': False,
+    'responsive': True,
+    'scrollZoom': True,
+    'modeBarButtons': [['zoom2d', 'pan2d', 'zoomIn2d', 'zoomOut2d', 'autoScale2d', 'resetScale2d']],
+}
 ICONS = json.loads((pathlib.Path(__file__).parent / 'icons.json').read_text())
 NAV = [('Overview', 'layout-dashboard'), ('Stock Analysis', 'chart-no-axes-combined'), ('Stock Comparison', 'arrow-left-right'),
        ('Portfolio Builder', 'briefcase-business'), ('Portfolio Comparison', 'scale')]
@@ -75,6 +80,12 @@ h1,h2,h3{letter-spacing:-.01em;color:@TEXT@!important}
 @NAV_ICONS@
 @media(max-width:1180px){.st-key-topnav{flex-wrap:wrap!important;justify-content:space-between}.st-key-topnav>div.st-key-navlinks{order:3;flex:1 1 100%!important}}
 @media(max-width:680px){.st-key-navlinks{grid-template-columns:repeat(5,minmax(0,1fr));gap:2px!important}.st-key-navlinks [data-testid=stButton] button{flex-direction:column;gap:3px;padding:6px 2px}.st-key-navlinks [data-testid=stButton] button p{font-size:9px;white-space:normal}}
+/* Compact Plotly controls; pan and wheel zoom work directly on each chart. */
+.js-plotly-plot .modebar{display:flex!important;gap:3px;padding:4px 6px;border:1px solid @BORDER@;border-radius:999px;background:@PANEL2@;box-shadow:0 3px 10px rgba(20,35,59,.12);opacity:.72;transition:opacity .15s}
+.js-plotly-plot:hover .modebar,.js-plotly-plot .modebar:focus-within{opacity:1}
+.js-plotly-plot .modebar-btn{width:27px!important;height:27px!important;padding:5px!important;border-radius:50%!important;color:@MUTED@!important;transition:background .15s,color .15s,transform .15s}
+.js-plotly-plot .modebar-btn:hover{background:@PANEL@!important;color:@EMERALD@!important;transform:scale(1.06)}
+.js-plotly-plot .modebar-btn svg{fill:currentColor!important}
 /* page */
 .pagehead{margin:0 0 1.1rem}.pagehead h1{font-size:1.7rem;font-weight:700;margin:0;padding:0;color:@TEXT@}
 .pagehead p{color:@MUTED@!important;margin:.25rem 0 0;font-size:.95rem}
@@ -268,7 +279,7 @@ def cards(items):
 
 def chart(f, title, x, y, desc, height=None, top=None, **kw):
     p = pal()
-    f.update_layout(template=f'port_{theme()}', paper_bgcolor=p['PANEL'], plot_bgcolor=p['PANEL'], font=dict(family=FONT, color=p['TEXT']),
+    f.update_layout(template=f'port_{theme()}', paper_bgcolor=p['PANEL'], plot_bgcolor=p['PANEL'], font=dict(family=FONT, color=p['TEXT']), dragmode='pan',
                     xaxis_title=x, yaxis_title=y, xaxis=dict(tickfont=dict(color=p['TEXT']), title=dict(font=dict(color=p['MUTED']))),
                     yaxis=dict(tickfont=dict(color=p['TEXT']), title=dict(font=dict(color=p['MUTED']))), title=None, legend_title_text='',
                     legend=dict(font=dict(color=p['TEXT'])), showlegend=(len(f.data) > 1) or any(t.type == 'pie' for t in f.data))
