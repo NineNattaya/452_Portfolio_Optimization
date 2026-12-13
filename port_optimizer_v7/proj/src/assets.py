@@ -1,7 +1,7 @@
 """ข้อมูลระบุตัวตนของสินทรัพย์ (ชื่อ ประเภท สี โลโก้) ใช้ร่วมกันทุกหน้า ไม่มีการคำนวณทางการเงิน
 - โลโก้: ใช้เฉพาะเครื่องหมายแบรนด์จริงจาก simple-icons (CC0) ที่มีในแพ็กเกจ: Apple, NVIDIA, Alphabet(Google), Meta, Broadcom และไฟล์ PNG ที่ผู้ใช้จัดให้: Microsoft, Amazon, J&J, TSMC
   สินทรัพย์อื่นไม่มีโลโก้ที่ตรงกับผลิตภัณฑ์ในแหล่งที่เข้าถึงได้ จึงใช้ placeholder แสดง ticker (ไม่สุ่มภาพมาแทน)
-- สีประจำสินทรัพย์คงที่ตามลำดับใน ORDER จึงเหมือนกันทุกหน้า/ทุกกราฟ"""
+- สีประจำสินทรัพย์คงที่ตามลำดับใน ORDER จึงเหมือนกันทุกหน้า/ทุกกราฟ (พาเลตต์ใช้เฉพาะโทนน้ำเงิน เขียว เหลือง เทา)"""
 import base64, html
 from pathlib import Path
 LOGO_DIR = Path(__file__).resolve().parent.parent / 'assets' / 'logos'
@@ -19,8 +19,8 @@ INFO = {
  'KT_GEQ_A': ('กองทุน KT_GEQ_A', TH, None, None), 'KT_BOND': ('กองทุน KT_BOND (ตราสารหนี้)', TH, None, None),
  'PVDKTFIX_1Y3Y': ('กองทุน PVDKTFIX_1Y3Y', TH, None, None), 'PVDKTSS': ('กองทุน PVDKTSS', TH, None, None)}
 ORDER = list(INFO)
-PALETTE = ['#10B981', '#3B82F6', '#F59E0B', '#EF4444', '#8B5CF6', '#EC4899', '#14B8A6', '#F97316', '#6366F1', '#84CC16',
-           '#06B6D4', '#E11D48', '#A855F7', '#EAB308', '#22C55E', '#0EA5E9', '#D946EF', '#64748B', '#B45309']
+PALETTE = ['#2563EB', '#111827', '#16A34A', '#38BDF8', '#F5B82E', '#1E3A8A', '#34D399', '#94A3B8', '#A16207', '#93C5FD',\
+           '#166534', '#FACC15', '#0369A1', '#CA8A04', '#86EFAC', '#64748B', '#0D9488', '#6B8DB5', '#FDE047']  # โทนน้ำเงิน เขียว เหลือง เทา เท่านั้น
 COLORS = dict(zip(ORDER, PALETTE))
 def name(s): return INFO[s][0] if s in INFO else s
 def kind(s): return INFO[s][1] if s in INFO else '-'

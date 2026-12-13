@@ -5,21 +5,22 @@ from urllib.parse import quote
 from . import assets as AS
 
 PAL = {
- 'dark': dict(BG='#0B1220', PANEL='#111C30', PANEL2='#18263D', NAVBG='#152642', BORDER='#263752', TEXT='#EAF1FC', MUTED='#91A2BC', EMERALD='#4F8CFF', POS='#34D399', NEG='#F87171', BLUE='#75A7FF', GRAY='#9AAAC0', AMBER='#F4C45E', ONACC='#071326', GRID='rgba(145,162,188,.15)'),
- 'light': dict(BG='#EEF3FA', PANEL='#FFFFFF', PANEL2='#F4F7FC', NAVBG='#FFFFFF', BORDER='#DCE5F1', TEXT='#14233B', MUTED='#667791', EMERALD='#2563EB', POS='#059669', NEG='#DC5555', BLUE='#4F83E8', GRAY='#78879C', AMBER='#D99A16', ONACC='#FFFFFF', GRID='rgba(102,119,145,.15)')}
+ 'dark': dict(BG='#0A1327', PANEL='#111E3B', PANEL2='#182849', SIDE1='#12358B', SIDE2='#0A1A44', BORDER='#22345A', TEXT='#EAF1FC', MUTED='#93A4C0', EMERALD='#4F8CFF', POS='#4ADE80', NEG='#F5B82E', BLUE='#60A5FA', GRAY='#94A3B8', AMBER='#F5B82E', ONACC='#071326', GRID='rgba(147,164,192,.16)'),
+ 'light': dict(BG='#E9EFFB', PANEL='#FFFFFF', PANEL2='#F2F5FB', SIDE1='#1D4ED8', SIDE2='#1E3A8A', BORDER='#E0E7F3', TEXT='#14233B', MUTED='#6B7C96', EMERALD='#2563EB', POS='#16A34A', NEG='#D99A16', BLUE='#3B82F6', GRAY='#8A97AB', AMBER='#F5B82E', ONACC='#FFFFFF', GRID='rgba(107,124,150,.18)')}
 FONT = "Inter,'IBM Plex Sans Thai',system-ui,sans-serif"
-COL = ['#2563EB', '#10B981', '#F4B740', '#7C6EE6', '#35B8D5', '#EF8B67', '#7B8CA8', '#56A88A', '#8B9CF5', '#D39B64']
+COL = ['#2563EB', '#16A34A', '#F5B82E', '#8A97AB', '#60A5FA', '#4ADE80', '#CA8A04', '#475569', '#1E3A8A', '#86EFAC']
 CFG = {
     'displaylogo': False,
     'responsive': True,
     'scrollZoom': True,
-    'modeBarButtons': [['zoom2d', 'pan2d', 'zoomIn2d', 'zoomOut2d', 'autoScale2d', 'resetScale2d']],
+    'displayModeBar': False,
 }
 ICONS = json.loads((pathlib.Path(__file__).parent / 'icons.json').read_text())
+ICONS.update({'chev-l': '<path d="m13 6-6 6 6 6"/><path d="m19 6-6 6 6 6"/>', 'chev-r': '<path d="m11 6 6 6-6 6"/><path d="m5 6 6 6-6 6"/>'}); ICONS.update({k: v for k, v in {'layout-dashboard': '<rect x="3" y="3" width="8" height="10" rx="2.6" fill="currentColor" fill-opacity=".22"/><rect x="13" y="3" width="8" height="6" rx="2.6"/><rect x="13" y="11" width="8" height="10" rx="2.6" fill="currentColor" fill-opacity=".22"/><rect x="3" y="15" width="8" height="6" rx="2.6"/>', 'chart-no-axes-combined': '<rect x="3.5" y="12" width="4.6" height="8.5" rx="2.2" fill="currentColor" fill-opacity=".22"/><rect x="9.7" y="7" width="4.6" height="13.5" rx="2.2"/><rect x="15.9" y="3.5" width="4.6" height="17" rx="2.2" fill="currentColor" fill-opacity=".22"/>', 'arrow-left-right': '<path d="M4 8h13"/><path d="M14 4.5 17.5 8 14 11.5"/><path d="M20 16H7"/><path d="m10 12.5-3.5 3.5 3.5 3.5"/>', 'briefcase-business': '<rect x="3" y="7.5" width="18" height="13" rx="4.2" fill="currentColor" fill-opacity=".22"/><path d="M8.5 7.5V6A2.5 2.5 0 0 1 11 3.5h2A2.5 2.5 0 0 1 15.5 6v1.5"/><path d="M3.3 13h17.4"/><circle cx="12" cy="13" r="1.4" fill="currentColor"/>', 'scale': '<path d="M12 4v16"/><path d="M7.5 20h9"/><path d="M5 7.5h14"/><path d="M5 7.5 2.8 13.5a3 3 0 0 0 4.4 0z" fill="currentColor" fill-opacity=".22"/><path d="M19 7.5l-2.2 6a3 3 0 0 0 4.4 0z" fill="currentColor" fill-opacity=".22"/>', 'coin': '<circle cx="12" cy="12" r="9" fill="currentColor" fill-opacity=".22"/><path d="m12 7.2 1.5 3 3.3.5-2.4 2.3.6 3.3-3-1.6-3 1.6.6-3.3-2.4-2.3 3.3-.5z" fill="currentColor"/>', 'trending-up': '<path d="M3.5 17 9.5 11l4 4 7-8"/><path d="M15 7h5.5v5.5"/>', 'trending-down': '<path d="M3.5 7 9.5 13l4-4 7 8"/><path d="M15 17h5.5v-5.5"/>', 'activity': '<path d="M3 12h4l2.5-6.5 4 13 2.5-6.5H21"/>', 'waves': '<path d="M3 9c2-2.2 4-2.2 6 0s4 2.2 6 0 4-2.2 6 0"/><path d="M3 15c2-2.2 4-2.2 6 0s4 2.2 6 0 4-2.2 6 0"/>', 'banknote': '<ellipse cx="12" cy="6.5" rx="8" ry="3.5" fill="currentColor" fill-opacity=".22"/><path d="M4 6.5v5c0 1.9 3.6 3.5 8 3.5s8-1.6 8-3.5v-5"/><path d="M4 11.5v5c0 1.9 3.6 3.5 8 3.5s8-1.6 8-3.5v-5"/>', 'percent': '<circle cx="7.5" cy="7.5" r="2.7" fill="currentColor" fill-opacity=".22"/><circle cx="16.5" cy="16.5" r="2.7" fill="currentColor" fill-opacity=".22"/><path d="M19 5 5 19"/>', 'target': '<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5" fill="currentColor" fill-opacity=".22"/><circle cx="12" cy="12" r="1.2" fill="currentColor"/>', 'calendar-range': '<rect x="3.5" y="5" width="17" height="15.5" rx="4.2" fill="currentColor" fill-opacity=".22"/><path d="M8 3v4M16 3v4M3.5 10.5h17"/>', 'zoom-in': '<circle cx="12" cy="12" r="9"/><path d="M12 8v8M8 12h8"/>', 'zoom-out': '<circle cx="12" cy="12" r="9"/><path d="M8 12h8"/>', 'zoom-reset': '<path d="M3.5 11 12 4l8.5 7"/><path d="M5.5 10v8.5a1.5 1.5 0 0 0 1.5 1.5h10a1.5 1.5 0 0 0 1.5-1.5V10" fill="currentColor" fill-opacity=".22"/>'}.items()})
 NAV = [('Overview', 'layout-dashboard'), ('Stock Analysis', 'chart-no-axes-combined'), ('Stock Comparison', 'arrow-left-right'),
        ('Portfolio Builder', 'briefcase-business'), ('Portfolio Comparison', 'scale')]
 
-def theme(): return st.session_state.get('theme', 'dark') if st.session_state.get('theme') in PAL else 'dark'
+def theme(): return st.session_state.get('theme', 'light') if st.session_state.get('theme') in PAL else 'light'
 def pal(): return PAL[theme()]
 def diverging(): p = pal(); return [[0, p['NEG']], [.5, p['PANEL2']], [1, p['BLUE']]]
 
@@ -31,113 +32,153 @@ def _mask(name):
     return f'url("data:image/svg+xml;utf8,{quote(shape, safe="")}")'
 # ---------- plotly: template แยกตามธีม (เปลี่ยนธีมแล้วข้อความ เส้นกริด tooltip เปลี่ยนตามทันที ไม่ต้อง reload) ----------
 def _tpl(p):
-    ax = dict(gridcolor=p['GRID'], zerolinecolor=p['GRID'], linecolor=p['BORDER'], tickfont=dict(color=p['MUTED'], size=11), title=dict(font=dict(color=p['MUTED'], size=12), standoff=10), automargin=True)
+    ax = dict(gridcolor=p['GRID'], griddash='dot', zerolinecolor=p['GRID'], showline=False, tickfont=dict(color=p['MUTED'], size=11), title=dict(font=dict(color=p['MUTED'], size=12), standoff=10), automargin=True)
     return go.layout.Template(layout=dict(font=dict(family=FONT, color=p['TEXT'], size=12), paper_bgcolor=p['PANEL'], plot_bgcolor=p['PANEL'], colorway=COL,
-        xaxis=ax, yaxis=ax, margin=dict(l=8, r=8, t=12, b=8), hovermode='closest',
+        xaxis=ax, yaxis=ax, margin=dict(l=8, r=8, t=12, b=8), hovermode='closest', bargap=.35,
         hoverlabel=dict(bgcolor=p['PANEL2'], bordercolor=p['BORDER'], font=dict(family=FONT, color=p['TEXT'], size=12)),
         legend=dict(bgcolor='rgba(0,0,0,0)', font=dict(color=p['TEXT'], size=11), title=dict(text='')),
         coloraxis=dict(colorbar=dict(outlinewidth=0, tickfont=dict(color=p['MUTED']), thickness=12, title=dict(font=dict(color=p['MUTED']))))))
 for _k, _p in PAL.items(): pio.templates[f'port_{_k}'] = _tpl(_p)
-pio.templates.default = 'port_dark'
+pio.templates.default = 'port_light'
 
 # ---------- CSS ----------
 def css():
     p = pal()
     nav_icons = ''.join(f'.st-key-navitem-{i} [data-testid=stButton] button::before{{content:"";display:block;flex:0 0 19px;width:19px;height:19px;background-color:currentColor;-webkit-mask:center/contain no-repeat;mask:center/contain no-repeat;-webkit-mask-image:{_mask(icon)};mask-image:{_mask(icon)}}}' for i, (_, icon) in enumerate(NAV))
-    # Streamlit renders radio options as labels inside an implementation wrapper
-    # whose exact nesting changes between releases. Select the options themselves
-    # so the icon masks stay attached to the matching navigation item.
     s = '''
 html,body,[class*=st-],.stApp{font-family:@FONT@;color-scheme:@SCHEME@}
 .stApp,[data-testid=stAppViewContainer],[data-testid=stMain]{background:@BG@;color:@TEXT@;color-scheme:@SCHEME@}
 #MainMenu,footer,[data-testid=stDecoration],[data-testid=stToolbar]{display:none!important}
 [data-testid=stHeader]{background:transparent}
-.block-container{padding:0 2.2rem 3rem;max-width:1400px}
-@keyframes fadein{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}
-@media(prefers-reduced-motion:reduce){.block-container{animation:none}}
-@media(max-width:768px){.block-container{padding:0 .8rem 2rem}}
+.block-container{padding:1.4rem 2rem 3.5rem!important;max-width:1560px}
+@media(max-width:768px){.block-container{padding:1rem .8rem 2.5rem!important}}
 h1,h2,h3{letter-spacing:-.01em;color:@TEXT@!important}
 [data-testid=stMarkdownContainer] p,[data-testid=stMarkdownContainer] li,[data-testid=stWidgetLabel] *,[data-testid=stWidgetLabel] p,label,[data-testid=stText]{color:@TEXT@!important}
 [data-testid=stCaptionContainer],[data-testid=stCaptionContainer] *{color:@MUTED@!important}
-/* top navigation */
-[data-testid=stHeader],[data-testid=stSidebar],[data-testid=stSidebarCollapsedControl]{display:none!important}
-[data-testid=stLayoutWrapper]:has(>.st-key-topnav){position:relative;z-index:999}
-.st-key-topnav{position:sticky!important;top:0;z-index:1000;width:100vw;max-width:100vw;box-sizing:border-box;margin:0 0 22px calc(50% - 50vw);padding:11px clamp(24px,4vw,72px);background:@NAVBG@;border:0;border-bottom:1px solid @BORDER@;border-radius:0 0 16px 16px;display:flex;flex-wrap:nowrap!important;align-items:center;gap:14px!important;box-shadow:0 10px 28px rgba(20,35,59,.18)}
-.st-key-topnav>div{width:auto!important;flex:0 0 auto!important;min-width:0}
-.st-key-topnav .st-key-navlinks{flex:1 1 0!important;width:100%!important;min-width:0!important}
-.st-key-topnav .st-key-theme_tg{margin-left:auto!important;flex:0 0 auto!important}
-.st-key-topnav>div:has(.st-key-navlinks){flex:1 1 0!important;width:100%!important;min-width:0!important}
-.st-key-topnav>div:has(.st-key-theme_tg){margin-left:auto!important;flex:0 0 auto!important}
-.brand{display:flex;align-items:center;gap:8px;color:@TEXT@;font-weight:700;font-size:16px;white-space:nowrap}.brand svg{color:@EMERALD@}
-.st-key-navlinks{display:grid!important;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px!important;align-items:stretch;justify-content:stretch;width:100%;min-width:0}
-.st-key-navlinks>div{flex:1 1 0!important;width:100%!important;min-width:0!important}
-.st-key-navlinks [data-testid=stButton],.st-key-navlinks [data-testid=stButton] button{width:100%;min-width:0}
-.st-key-navlinks [data-testid=stButton] button{display:flex;min-height:48px;border:1px solid transparent;border-radius:12px;background:transparent;color:@TEXT@;justify-content:center;align-items:center;gap:9px;padding:8px 9px;text-align:center;transition:background .16s,border-color .16s,transform .16s}
-.st-key-navlinks [data-testid=stButton] button:hover{background:@PANEL2@;border-color:@BORDER@;transform:translateY(-1px)}
-.st-key-navlinks [data-testid=stButton] button[kind=primary]{background:rgba(37,99,235,.11);border-color:rgba(37,99,235,.16);color:@EMERALD@;box-shadow:none}
-.st-key-navlinks [data-testid=stButton] button p{font-size:12.5px;font-weight:650;color:@TEXT@!important;white-space:nowrap;text-align:center;line-height:1.15;margin:0}
-.st-key-navlinks [data-testid=stButton] button[kind=primary] p{color:@EMERALD@!important}
+/* ===== sidebar (เมนูแนวตั้งสีน้ำเงิน หุบเข้า-ออกได้) ===== */
+[data-testid=stIconMaterial],[class*=material-symbols]{font-family:'Material Symbols Rounded','Material Symbols Outlined'!important;letter-spacing:normal!important;text-transform:none!important}
+[data-testid=stSidebar]{background:linear-gradient(180deg,@SIDE1@ 0%,@SIDE2@ 100%)!important;border:0!important;border-radius:0 28px 28px 0;box-shadow:8px 0 30px rgba(30,58,138,.18)}
+[data-testid=stSidebar]>div,[data-testid=stSidebarContent]{background:transparent!important}
+@media(min-width:769px){section[data-testid=stSidebar],section[data-testid=stSidebar][aria-expanded=false],section[data-testid=stSidebar][aria-expanded=true]{min-width:@SBW@px!important;width:@SBW@px!important;transform:none!important;margin-left:0!important;visibility:visible!important;opacity:1!important}[data-testid=stSidebarHeader]{display:none!important}}
+[data-testid=stSidebarHeader]{position:absolute;top:.55rem;right:.5rem;width:auto;height:auto;padding:0;z-index:20;background:transparent}
+[data-testid=stSidebarUserContent]{padding:.8rem 1rem 1.5rem}
+[data-testid=stSidebar] [data-testid=stSidebarCollapseButton] button{background:rgba(255,255,255,.16)!important;border-radius:12px;width:34px;height:34px}
+[data-testid=stSidebar] [data-testid=stSidebarCollapseButton] *{color:#fff!important}
+[data-testid=stSidebarCollapsedControl] button{background:linear-gradient(135deg,@SIDE1@,@SIDE2@)!important;border-radius:12px;width:38px;height:38px;box-shadow:0 6px 16px rgba(30,58,138,.3)}
+[data-testid=stSidebarCollapsedControl] *{color:#fff!important}
+[data-testid=stSidebar] [data-testid=stMarkdownContainer] p,[data-testid=stSidebar] label,[data-testid=stSidebar] label *,[data-testid=stSidebar] [data-testid=stWidgetLabel] *{color:#fff!important}
+.brand{display:flex;align-items:center;gap:12px;color:#fff;margin:0 0 1.3rem;white-space:nowrap;padding-right:46px}
+[data-testid=stSidebarUserContent]{position:relative}
+[data-testid=stLayoutWrapper]:has(>.st-key-side_toggle){position:absolute!important;top:.15rem;right:-1.5rem;left:auto;width:38px!important;height:38px;z-index:6}
+.st-key-side_toggle{width:38px!important;height:38px;display:flex;justify-content:center;align-items:center}
+.st-key-side_toggle [data-testid=stButton]{width:auto}
+.st-key-side_toggle button{box-sizing:border-box;width:38px!important;min-width:38px;height:38px;min-height:38px;padding:0!important;border:0!important;border-radius:12px;background:rgba(255,255,255,.16)!important;color:#fff!important;display:flex;align-items:center;justify-content:center;outline:0!important;box-shadow:none!important}
+.st-key-side_toggle button:focus,.st-key-side_toggle button:focus-visible{outline:0!important;box-shadow:none!important}
+.st-key-side_toggle button:hover{background:rgba(255,255,255,.28)!important}
+.st-key-side_toggle button p,.st-key-side_toggle button [data-testid=stMarkdownContainer]{display:none!important}
+.st-key-side_toggle button::before{content:"";display:block;flex:none;width:19px;height:19px;margin:0;background-color:currentColor;-webkit-mask:center/contain no-repeat;mask:center/contain no-repeat;-webkit-mask-image:@TGICON@;mask-image:@TGICON@}
+.brand .logo{display:inline-flex;flex:none;align-items:center;justify-content:center;width:42px;height:42px;border-radius:14px;background:linear-gradient(135deg,#F5B82E,#FDE68A);color:#1E3A8A;box-shadow:0 6px 16px rgba(0,0,0,.22)}
+.brand b{display:block;font-size:16.5px;letter-spacing:-.02em;color:#fff;line-height:1.15}.brand small{display:block;font-size:11.5px;color:rgba(255,255,255,.7);margin-top:2px}
+.navlbl{font-size:.68rem;letter-spacing:.14em;color:rgba(255,255,255,.6)!important;margin:.9rem 0 .5rem .5rem;font-weight:700}
+.st-key-navlinks{gap:6px!important}
+.st-key-navlinks [data-testid=stButton],.st-key-navlinks [data-testid=stButton] button{width:100%}
+.st-key-navlinks [data-testid=stButton] button,.st-key-navlinks .stButton>button[kind=tertiary],.st-key-navlinks .stButton>button[kind=primary]{display:flex!important;justify-content:flex-start!important;align-items:center;gap:11px;min-height:44px;padding:8px 12px;border:0!important;border-radius:14px;background:transparent!important;box-shadow:none;color:rgba(255,255,255,.86)!important;transition:background .16s,transform .16s}
+.st-key-navlinks [data-testid=stButton] button>div,.st-key-navlinks [data-testid=stButton] button [data-testid=stMarkdownContainer]{flex:1 1 auto;min-width:0;text-align:left}
+.st-key-navlinks [data-testid=stButton] button:hover{background:rgba(255,255,255,.12)!important;transform:translateX(2px)}
+.st-key-navlinks [data-testid=stButton] button[kind=primary]{background:rgba(255,255,255,.2)!important;color:#fff!important;box-shadow:inset 4px 0 0 #F5B82E,0 6px 16px rgba(0,0,0,.14)}
+.st-key-navlinks [data-testid=stButton] button p{font-size:13px;font-weight:600;color:inherit!important;margin:0;white-space:nowrap;text-align:left!important}
+.st-key-navlinks [data-testid=stButton] button *{justify-content:flex-start!important;text-align:left!important}
 @NAV_ICONS@
-@media(max-width:1180px){.st-key-topnav{flex-wrap:wrap!important;justify-content:space-between}.st-key-topnav>div.st-key-navlinks{order:3;flex:1 1 100%!important}}
-@media(max-width:680px){.st-key-navlinks{grid-template-columns:repeat(5,minmax(0,1fr));gap:2px!important}.st-key-navlinks [data-testid=stButton] button{flex-direction:column;gap:3px;padding:6px 2px}.st-key-navlinks [data-testid=stButton] button p{font-size:9px;white-space:normal}}
-/* Compact Plotly controls; pan and wheel zoom work directly on each chart. */
-.js-plotly-plot .modebar{display:flex!important;gap:3px;padding:4px 6px;border:1px solid @BORDER@;border-radius:999px;background:@PANEL2@;box-shadow:0 3px 10px rgba(20,35,59,.12);opacity:.72;transition:opacity .15s}
+.st-key-theme_tg{margin:.2rem 0 0 .4rem}
+.st-key-theme_tg [data-baseweb=checkbox]>div:first-child{background:rgba(255,255,255,.3)!important}
+/* Plotly controls */
+.js-plotly-plot .modebar{display:flex!important;gap:2px;padding:3px 5px;border-radius:999px;background:@PANEL2@;border:1px solid @BORDER@;opacity:.85;transition:opacity .15s}
 .js-plotly-plot:hover .modebar,.js-plotly-plot .modebar:focus-within{opacity:1}
-.js-plotly-plot .modebar-btn{width:27px!important;height:27px!important;padding:5px!important;border-radius:50%!important;color:@MUTED@!important;transition:background .15s,color .15s,transform .15s}
-.js-plotly-plot .modebar-btn:hover{background:@PANEL@!important;color:@EMERALD@!important;transform:scale(1.06)}
-.js-plotly-plot .modebar-btn svg{fill:currentColor!important}
-/* page */
-.pagehead{margin:0 0 1.1rem}.pagehead h1{font-size:1.7rem;font-weight:700;margin:0;padding:0;color:@TEXT@}
-.pagehead p{color:@MUTED@!important;margin:.25rem 0 0;font-size:.95rem}
-.sect{font-size:.78rem;letter-spacing:.08em;text-transform:uppercase;color:@MUTED@;margin:1.6rem 0 .6rem;font-weight:600}
-[class*=st-key-card-]{background:@PANEL@;border:1px solid @BORDER@;border-radius:12px;padding:1.1rem 1.2rem 1rem;margin-bottom:.9rem}
-.ch{font-size:1.02rem;font-weight:600;color:@TEXT@;margin:0}.cd{font-size:.86rem;color:@MUTED@;margin:.2rem 0 .5rem;line-height:1.5}
-.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:12px;margin-bottom:.9rem}
-.kpi{background:@PANEL@;border:1px solid @BORDER@;border-radius:12px;padding:14px 16px;min-width:0}
-.kpi .top{display:flex;align-items:center;justify-content:space-between;color:@MUTED@;font-size:.82rem;font-weight:500}
-.kpi .top svg{color:@MUTED@;flex:none}
+.js-plotly-plot .modebar-btn{width:27px!important;height:27px!important;padding:5px!important;border-radius:50%!important;color:@MUTED@!important}
+.js-plotly-plot .modebar-btn:hover{background:@PANEL@!important;color:@EMERALD@!important}
+.js-plotly-plot .modebar-btn svg{display:none!important}
+.js-plotly-plot .modebar-btn::before{content:"";display:block;width:17px;height:17px;background-color:currentColor;-webkit-mask:center/contain no-repeat;mask:center/contain no-repeat}
+@MODEBAR@
+/* ===== การ์ดในแถวเดียวกันสูงเท่ากัน ===== */
+[data-testid=stHorizontalBlock]{align-items:stretch!important}
+[data-testid=stColumn]>[data-testid=stVerticalBlock]{height:100%}
+[data-testid=stColumn]>[data-testid=stVerticalBlock]>[data-testid=stLayoutWrapper]{flex:1 1 auto;display:flex;flex-direction:column}
+[data-testid=stColumn]>[data-testid=stVerticalBlock]>[data-testid=stLayoutWrapper]>[class*=st-key-card-]{flex:1 1 auto}
+/* ===== page header (แถบด้านบนแบบแดชบอร์ด) ===== */
+.pagehead{display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap;background:@PANEL@;border:1px solid @BORDER@;border-radius:20px;padding:16px 22px;margin:0 0 1.2rem;box-shadow:0 8px 24px rgba(30,58,138,.06)}
+.pagehead h1{font-size:1.65rem;font-weight:700;letter-spacing:-.03em;margin:0;padding:0;color:@TEXT@}
+.pagehead p{color:@MUTED@!important;margin:.25rem 0 0;font-size:.9rem}
+.pill{display:inline-flex;align-items:center;gap:8px;padding:8px 14px;border-radius:999px;background:rgba(245,184,46,.16);color:@TEXT@;font-size:.8rem;font-weight:600;border:1px solid rgba(245,184,46,.5);white-space:nowrap}.pill svg{color:#D99A16}
+.sect{display:flex;align-items:center;gap:10px;font-size:.78rem;letter-spacing:.12em;text-transform:uppercase;color:@MUTED@;margin:1.5rem 0 .7rem;font-weight:700}
+.sect::before{content:"";width:5px;height:16px;border-radius:4px;background:linear-gradient(180deg,@EMERALD@,#F5B82E)}
+/* ===== cards ===== */
+[class*=st-key-card-]{background:@PANEL@;border:1px solid @BORDER@;border-radius:20px;padding:1.15rem 1.3rem 1rem;margin-bottom:1rem;box-shadow:0 8px 24px rgba(30,58,138,.06);transition:box-shadow .18s,border-color .18s}
+[class*=st-key-card-]:hover{box-shadow:0 12px 30px rgba(30,58,138,.1)}
+[class*=st-key-card-] [class*=st-key-card-]{border:0;box-shadow:none;padding:0;background:transparent;margin-bottom:.6rem;border-radius:0}
+.ch{display:flex;align-items:center;gap:9px;font-size:1.02rem;font-weight:700;color:@TEXT@;margin:0}
+.ch::before{content:"";flex:none;width:5px;height:18px;border-radius:4px;background:@EMERALD@}
+.cd{font-size:.84rem;color:@MUTED@;margin:.25rem 0 .6rem;line-height:1.5}
+/* ===== KPI cards (สีไล่เฉด น้ำเงิน/เขียว/เหลือง/เทา) ===== */
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(215px,1fr));gap:16px;margin-bottom:1rem}
+.kpi{position:relative;background:@PANEL@;border:1px solid @BORDER@;border-radius:20px;padding:16px 18px;min-width:0;box-shadow:0 8px 24px rgba(30,58,138,.06);transition:transform .18s,box-shadow .18s}
+.kpi:hover{transform:translateY(-2px);box-shadow:0 14px 30px rgba(30,58,138,.12)}
+.kpi .top{display:flex;align-items:center;justify-content:space-between;color:@MUTED@;font-size:.8rem;font-weight:600}
+.kpi .top svg{flex:none;box-sizing:content-box;padding:7px;border-radius:11px;background:rgba(37,99,235,.1);color:@EMERALD@}
 .kpi .who{display:flex;align-items:center;gap:10px;margin-top:8px}
-.kpi .tk{font-size:1.45rem;font-weight:700;margin-top:8px;color:@TEXT@;overflow-wrap:anywhere}.kpi .who .tk{margin-top:0;line-height:1.1}
-.kpi .who small.nm{display:block;color:@MUTED@;font-size:.72rem;font-weight:400;margin:2px 0 0;line-height:1.2}
-.kpi .val{font-size:1.05rem;font-weight:600;margin-top:6px;font-variant-numeric:tabular-nums}.kpi small{color:@MUTED@;font-weight:400;font-size:.78rem;margin-left:4px}
-.kpi .sub{color:@MUTED@;font-size:.78rem;margin-top:6px}
-.kpi.a-green{background:rgba(16,185,129,.12);border-color:rgba(16,185,129,.45);border-left:4px solid #10B981}
-.kpi.a-red{background:rgba(239,68,68,.11);border-color:rgba(239,68,68,.45);border-left:4px solid #EF4444}
-.kpi.a-amber{background:rgba(245,158,11,.12);border-color:rgba(245,158,11,.45);border-left:4px solid #F59E0B}
-.kpi.a-blue{background:rgba(59,130,246,.12);border-color:rgba(59,130,246,.45);border-left:4px solid #3B82F6}
+.kpi .tk{font-size:1.55rem;font-weight:700;margin-top:8px;color:@TEXT@;overflow-wrap:anywhere;letter-spacing:-.03em}.kpi .who .tk{margin-top:0;line-height:1.1}
+.kpi .who small.nm{display:block;font-size:.72rem;font-weight:400;margin:2px 0 0;line-height:1.2}
+.kpi .val{font-size:1.15rem;font-weight:700;margin-top:6px;font-variant-numeric:tabular-nums}.kpi small{color:@MUTED@;font-weight:400;font-size:.78rem;margin-left:4px}
+.kpi .sub{color:@MUTED@;font-size:.76rem;margin-top:6px}
+.kpi[class*=" a-"]{border:0;color:#fff}
+.kpi[class*=" a-"] .top,.kpi[class*=" a-"] .tk,.kpi[class*=" a-"] .val,.kpi[class*=" a-"] small,.kpi[class*=" a-"] .sub,.kpi[class*=" a-"] .pos,.kpi[class*=" a-"] .neg{color:#fff!important}
+.kpi[class*=" a-"] .top svg{background:rgba(255,255,255,.26);color:#fff}
+.kpi.a-blue{background:linear-gradient(135deg,#1D4ED8,#60A5FA);box-shadow:0 12px 26px rgba(37,99,235,.28)}
+.kpi.a-green{background:linear-gradient(135deg,#15803D,#4ADE80);box-shadow:0 12px 26px rgba(22,163,74,.26)}
+.kpi.a-amber{background:linear-gradient(135deg,#F5B82E,#FDE68A);box-shadow:0 12px 26px rgba(245,184,46,.34)}
+.kpi.a-amber .top,.kpi.a-amber .tk,.kpi.a-amber .val,.kpi.a-amber small,.kpi.a-amber .sub{color:#3B2A00!important}.kpi.a-amber .top svg{background:rgba(59,42,0,.12);color:#3B2A00}
+.kpi.a-gray,.kpi.a-red{background:linear-gradient(135deg,#475569,#A8B4C6);box-shadow:0 12px 26px rgba(71,85,105,.26)}
 .pos{color:@POS@}.neg{color:@NEG@}.neu{color:@TEXT@}
+/* ===== วงแหวนสรุป + แถบความคืบหน้า (เหมือนแดชบอร์ดตัวอย่าง) ===== */
+.rings{display:grid;grid-template-columns:repeat(auto-fit,minmax(116px,1fr));gap:14px;margin:.7rem 0 .2rem}
+.rw{text-align:center}.rw .ring{position:relative;width:106px;height:106px;border-radius:50%;margin:0 auto;display:grid;place-items:center;background:conic-gradient(var(--c) calc(var(--p)*1%),@PANEL2@ 0)}
+.rw .ring::after{content:"";position:absolute;inset:11px;border-radius:50%;background:@PANEL@}
+.rw .ring b{position:relative;z-index:1;font-size:1.4rem;font-weight:700;letter-spacing:-.03em;color:@TEXT@}
+.rw .lb{margin-top:10px;font-size:.84rem;font-weight:700;color:@TEXT@}.rw .sb{font-size:.72rem;color:@MUTED@;margin-top:2px;line-height:1.35}
+.hbs{max-height:470px;overflow:auto;padding-right:6px;margin-top:.4rem}.hbs.two{max-height:none;display:grid;grid-template-columns:repeat(auto-fit,minmax(340px,1fr));column-gap:44px}
+.hb{display:grid;grid-template-columns:108px 1fr 62px;align-items:center;gap:10px;margin:8px 0;font-size:.8rem;color:@TEXT@}
+.hb .nm{display:flex;align-items:center;gap:7px;font-weight:600;min-width:0}.hb .tr{height:9px;border-radius:99px;background:@PANEL2@;overflow:hidden}
+.hb .tr i{display:block;height:100%;border-radius:99px;background:var(--c)}.hb .vl{text-align:right;font-variant-numeric:tabular-nums;color:@MUTED@;font-weight:600}
 .note{font-size:.8rem;color:@MUTED@;line-height:1.6;margin:.2rem 0 1rem}.note b{color:@TEXT@}
 .expl{font-size:.9rem;color:@TEXT@;line-height:1.7;margin:.2rem 0 1rem}.expl li{margin-bottom:4px}
-.empty{margin-bottom:1rem;display:flex;flex-direction:column;align-items:center;text-align:center;gap:6px;padding:2.2rem 1rem;color:@MUTED@;background:@PANEL@;border:1px dashed @BORDER@;border-radius:12px}
+.empty{margin-bottom:1rem;display:flex;flex-direction:column;align-items:center;text-align:center;gap:6px;padding:2.2rem 1rem;color:@MUTED@;background:@PANEL@;border:1px dashed @BORDER@;border-radius:20px}
 .empty b{color:@TEXT@}
-.msg{display:flex;gap:8px;align-items:flex-start;padding:10px 12px;border-radius:10px;font-size:.88rem;line-height:1.5;margin:.3rem 0 .6rem;border:1px solid}
-.msg.warn{background:rgba(245,158,11,.12);border-color:rgba(245,158,11,.5);color:@TEXT@}
-.msg.err{background:rgba(239,68,68,.12);border-color:rgba(239,68,68,.5);color:@TEXT@}
-.msg.ok{background:rgba(16,185,129,.12);border-color:rgba(16,185,129,.5);color:@TEXT@}
+.msg{display:flex;gap:8px;align-items:flex-start;padding:10px 12px;border-radius:12px;font-size:.88rem;line-height:1.5;margin:.3rem 0 .6rem;border:1px solid}
+.msg.warn{background:rgba(245,184,46,.15);border-color:rgba(245,184,46,.6);color:@TEXT@}
+.msg.err{background:rgba(100,116,139,.15);border-color:rgba(100,116,139,.6);border-left:4px solid #64748B;color:@TEXT@}
+.msg.ok{background:rgba(22,163,74,.12);border-color:rgba(22,163,74,.5);color:@TEXT@}
 .msg svg{flex:none;margin-top:2px}
 .counter{display:inline-flex;align-items:center;gap:8px;font-weight:600;font-size:.95rem;color:@TEXT@;margin:.2rem 0 .3rem}
 .chips{display:flex;flex-wrap:wrap;gap:8px;margin:.3rem 0 .8rem}
-.chip{display:inline-flex;align-items:center;gap:8px;padding:4px 12px 4px 4px;border-radius:999px;background:@PANEL2@;border:1px solid @BORDER@;font-size:.85rem;font-weight:600;color:@TEXT@}
+.chip{display:inline-flex;align-items:center;gap:8px;padding:5px 13px 5px 5px;border-radius:999px;background:@PANEL@;border:1px solid @BORDER@;box-shadow:0 3px 10px rgba(30,58,138,.06);font-size:.85rem;font-weight:600;color:@TEXT@}
 /* asset cards: ทั้งการ์ดคลิกได้ (ปุ่ม Streamlit โปร่งใสวางทับทั้งการ์ด) */
-[class*=st-key-grid_]:is([data-testid=stVerticalBlock]),[class*=st-key-grid_]>[data-testid=stVerticalBlock]{display:grid!important;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:10px!important}
+[class*=st-key-grid_]:is([data-testid=stVerticalBlock]),[class*=st-key-grid_]>[data-testid=stVerticalBlock]{display:grid!important;grid-template-columns:repeat(auto-fill,minmax(235px,1fr));gap:12px!important}
 [class*=st-key-ac_],[class*=st-key-ac_]>[data-testid=stVerticalBlock]{position:relative;gap:0!important}
 [class*=st-key-ac_] [data-testid=stElementContainer]:has(button){position:absolute;inset:0;z-index:3;margin:0;width:100%!important;height:100%}
 [class*=st-key-ac_] [data-testid=stElementContainer]:has(button) button{width:100%;height:100%;min-height:0;opacity:0;cursor:pointer;padding:0}
 [class*=st-key-ac_] [data-testid=stElementContainer]:has(button) [data-testid=stButton]{height:100%;width:100%}
 [class*=st-key-ac_] [data-testid=stElementContainer]:has(button) :is(div,span){height:100%!important;width:100%!important}
 [class*=st-key-ac_] button:focus-visible{opacity:.18;outline:2px solid @EMERALD@}
-.ac{display:flex;align-items:center;gap:12px;padding:11px 12px;border:1px solid @BORDER@;border-radius:10px;background:@PANEL@;transition:border-color .15s,background .15s;min-height:68px}
-[class*=st-key-ac_off_]:hover .ac,[class*=st-key-ac_on_]:hover .ac{border-color:@EMERALD@;background:rgba(16,185,129,.07)}
+.ac{display:flex;align-items:center;gap:12px;padding:11px 12px;border:1px solid @BORDER@;border-radius:16px;background:@PANEL2@;transition:border-color .15s,background .15s,transform .15s;height:106px;box-sizing:border-box;overflow:hidden}
+[class*=st-key-ac_off_]:hover .ac,[class*=st-key-ac_on_]:hover .ac{border-color:@EMERALD@;background:rgba(37,99,235,.07);transform:translateY(-1px)}
 .ac .tx{min-width:0;flex:1}.ac .tx b{display:block;color:@TEXT@;font-size:.95rem;line-height:1.2}
 .ac .tx span{display:block;color:@MUTED@;font-size:.74rem;line-height:1.3;margin-top:2px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .ac .tx em{display:block;font-style:normal;color:@MUTED@;font-size:.72rem;margin-top:2px}
 .ac .ck{flex:none;width:22px;height:22px;border-radius:50%;display:none;align-items:center;justify-content:center;background:@EMERALD@;color:@ONACC@}
-[class*=st-key-ac_on_] .ac{border-color:@EMERALD@;background:rgba(16,185,129,.11);box-shadow:inset 0 0 0 1px @EMERALD@}
+[class*=st-key-ac_on_] .ac{border-color:@EMERALD@;background:rgba(37,99,235,.1);box-shadow:inset 0 0 0 1px @EMERALD@}
 [class*=st-key-ac_on_] .ac .ck{display:inline-flex}
 [class*=st-key-ac_lock_] .ac{opacity:.5}
 [class*=st-key-ac_] [data-testid=stMarkdownContainer]{margin:0!important}
-.ac{height:106px;box-sizing:border-box;overflow:hidden}
-/* widgets */
+/* ===== widgets ===== */
 body,[data-testid=stSelectboxVirtualDropdown]{background:@PANEL@!important}
 [data-testid=stSelectboxVirtualDropdown] *{color:@TEXT@!important}
 [data-testid=stSelectboxVirtualDropdown] [role=option]:hover,[data-testid=stSelectboxVirtualDropdown] [role=option][aria-selected=true]{background:@PANEL2@!important}
@@ -148,52 +189,35 @@ input::placeholder{color:@MUTED@!important;-webkit-text-fill-color:@MUTED@!impor
 .react-aria-Popover,.react-aria-Popover [role=listbox],.react-aria-Popover [role=dialog]{background:@PANEL@!important;color:@TEXT@!important}
 .react-aria-Popover [role=option] *,.react-aria-Popover [role=gridcell],.react-aria-Popover button,.react-aria-Popover h2{color:@TEXT@!important}
 .react-aria-Popover [role=option]:hover{background:@PANEL2@!important}
-
-div[data-baseweb=select]>div,div[data-baseweb=input]>div,[data-testid=stDateInput] div[data-baseweb=input],[data-testid=stNumberInput] div[data-baseweb=input]{background:@PANEL2@!important;border-color:@BORDER@!important;border-radius:8px}
+div[data-baseweb=select]>div,div[data-baseweb=input]>div,[data-testid=stDateInput] div[data-baseweb=input],[data-testid=stNumberInput] div[data-baseweb=input]{background:@PANEL2@!important;border-color:@BORDER@!important;border-radius:12px}
 div[data-baseweb=select] *,div[data-baseweb=input] input,input,textarea{color:@TEXT@!important;-webkit-text-fill-color:@TEXT@!important}
+[data-testid=stSidebar] input{color:#fff!important;-webkit-text-fill-color:#fff!important}
 div[data-baseweb=select] svg,[data-testid=stNumberInput] button svg{fill:@MUTED@;color:@MUTED@}
 [data-testid=stNumberInput] button{background:@PANEL2@!important;border-color:@BORDER@!important}
 [data-baseweb=popover]>div,[data-baseweb=popover] [data-baseweb=menu],[data-baseweb=popover] ul,[data-baseweb=calendar],[data-baseweb=calendar] *{background:@PANEL@!important;color:@TEXT@!important}
 [data-baseweb=popover] li:hover,[data-baseweb=popover] [role=option]:hover{background:@PANEL2@!important}
 [data-baseweb=calendar] [aria-selected=true]{background:@EMERALD@!important;color:@ONACC@!important}
 span[data-baseweb=tag]{background:@PANEL2@!important;color:@TEXT@!important}
-.stButton>button[kind=secondary],.stButton>button[kind=tertiary]{background:@PANEL2@;border:1px solid @BORDER@;color:@TEXT@;border-radius:8px}
+.stButton>button[kind=secondary],.stButton>button[kind=tertiary]{background:@PANEL2@;border:1px solid @BORDER@;color:@TEXT@;border-radius:12px}
 .stButton>button[kind=secondary] p{color:@TEXT@!important}
-.stButton>button[kind=primary]{background:@EMERALD@;border:0;color:@ONACC@;font-weight:600;border-radius:8px}
-.stButton>button[kind=primary] p{color:@ONACC@!important}
+.stButton>button[kind=primary]{background:linear-gradient(135deg,#1D4ED8,#3B82F6);border:0;color:#fff;font-weight:600;border-radius:12px;box-shadow:0 8px 18px rgba(37,99,235,.26)}
+.stButton>button[kind=primary] p{color:#fff!important}
+.stButton>button[kind=primary]:hover{transform:translateY(-1px);box-shadow:0 12px 24px rgba(37,99,235,.34)}
+.stButton>button{transition:transform .15s,box-shadow .15s}
 .stButton>button:disabled{opacity:.45;cursor:not-allowed}
 [data-testid=stButtonGroup] button{background:@PANEL2@;border-color:@BORDER@;color:@TEXT@}
 [data-testid=stButtonGroup] button p{color:@TEXT@!important}
-[data-testid=stButtonGroup] button[aria-checked=true],[data-testid=stButtonGroup] button[aria-pressed=true],[data-testid=stButtonGroup] button[kind*=Active]{background:rgba(16,185,129,.2);border-color:@EMERALD@}
-[data-testid=stAlert]{border-radius:10px}
-[data-testid=stPlotlyChart]{min-height:120px}
+[data-testid=stButtonGroup] button[aria-checked=true],[data-testid=stButtonGroup] button[aria-pressed=true],[data-testid=stButtonGroup] button[kind*=Active]{background:rgba(37,99,235,.18);border-color:@EMERALD@}
+[data-testid=stAlert]{border-radius:12px}
+[data-testid=stPlotlyChart]{min-height:120px;border-radius:14px;background:@PANEL@!important}
 [data-testid=stSpinner] *{color:@MUTED@!important}
+[data-testid=stDataFrame],[data-testid=stTable]{border:1px solid @BORDER@;border-radius:14px;overflow:hidden}
 .st-key-persist{display:none}
 .hd{margin:.2rem 0 .4rem;font-weight:600;color:@TEXT@;font-size:1rem}
-/* dashboard polish */
-.block-container{padding-top:1rem;padding-bottom:3.5rem;max-width:1480px}
-.stApp{background-image:radial-gradient(ellipse at 18% 0%,rgba(37,99,235,.07),transparent 38%)}
-.block-container{padding-top:0!important}
-.brand{font-size:17px;letter-spacing:-.02em}.brand svg{background:rgba(37,99,235,.12);box-sizing:content-box;padding:7px;border-radius:11px;color:@EMERALD@}
-.pagehead{margin:0 0 1.25rem}.pagehead h1{font-size:2rem;letter-spacing:-.035em}.pagehead p{font-size:.92rem}
-.sect{color:@EMERALD@;letter-spacing:.1em;margin:1.8rem 0 .75rem}
-[class*=st-key-card-]{border-radius:16px;padding:1.25rem 1.35rem 1.1rem;box-shadow:0 5px 20px rgba(20,35,59,.045);transition:border-color .18s,box-shadow .18s}
-[class*=st-key-card-]:hover{border-color:rgba(37,99,235,.35);box-shadow:0 8px 26px rgba(20,35,59,.075)}
-.kpis{gap:14px}.kpi{border-radius:15px;padding:16px 18px;box-shadow:0 4px 16px rgba(20,35,59,.04);transition:transform .18s,box-shadow .18s}.kpi:hover{transform:translateY(-2px);box-shadow:0 9px 22px rgba(20,35,59,.09)}
-.kpi .top{font-size:.78rem;letter-spacing:.01em}.kpi .tk{font-size:1.55rem;letter-spacing:-.035em}.kpi .val{font-size:1.15rem}
-.kpi.a-green{background:linear-gradient(135deg,rgba(16,185,129,.11),@PANEL@ 72%);border-color:rgba(16,185,129,.3);border-left:3px solid #10B981}
-.kpi.a-blue{background:linear-gradient(135deg,rgba(37,99,235,.12),@PANEL@ 72%);border-color:rgba(37,99,235,.27);border-left:3px solid @EMERALD@}
-.kpi.a-amber{background:linear-gradient(135deg,rgba(244,183,64,.15),@PANEL@ 72%);border-color:rgba(217,154,22,.3);border-left:3px solid @AMBER@}
-.kpi.a-red{background:linear-gradient(135deg,rgba(220,85,85,.11),@PANEL@ 72%);border-color:rgba(220,85,85,.28);border-left:3px solid @NEG@}
-.chip{border-radius:11px;padding:5px 12px 5px 5px}.empty{border-radius:16px}
-[data-testid=stDataFrame],[data-testid=stTable]{border:1px solid @BORDER@;border-radius:13px;overflow:hidden}
-.stButton>button{transition:transform .15s,box-shadow .15s}.stButton>button[kind=primary]{background:linear-gradient(135deg,@EMERALD@,#3978E8);box-shadow:0 5px 14px rgba(37,99,235,.2)}
-.stButton>button[kind=primary]:hover{box-shadow:0 8px 20px rgba(37,99,235,.28);transform:translateY(-1px)}
-[data-testid=stPlotlyChart]{border-radius:12px;background:@PANEL@!important}
-/* calendar: use theme-aware text and circular day cells */
+/* calendar / date popovers */
 [data-testid=stDateInput] [role=group],[data-testid=stDateInput] [role=spinbutton],[data-testid=stDateInput] [data-type=literal],[data-testid=stDateInput] input{color:@TEXT@!important;-webkit-text-fill-color:@TEXT@!important}
-[data-testid=stDateInput] [role=group]{background:@PANEL2@!important;border:1px solid @BORDER@!important;border-radius:11px!important;min-height:44px}
-.react-aria-Popover,[data-baseweb=calendar]{background:@PANEL@!important;color:@TEXT@!important;border:1px solid @BORDER@;border-radius:14px}
+[data-testid=stDateInput] [role=group]{background:@PANEL2@!important;border:1px solid @BORDER@!important;border-radius:12px!important;min-height:44px}
+.react-aria-Popover,[data-baseweb=calendar]{background:@PANEL@!important;color:@TEXT@!important;border:1px solid @BORDER@;border-radius:16px}
 .react-aria-Popover [role=gridcell],.react-aria-Popover [role=gridcell] *,[data-baseweb=calendar] [role=gridcell],[data-baseweb=calendar] [role=gridcell] *,.react-aria-CalendarCell,.react-aria-CalendarGridCell{background:transparent!important;color:@TEXT@!important}
 .react-aria-Popover [role=gridcell] button,[data-baseweb=calendar] [role=gridcell] button,[data-baseweb=calendar] button[aria-label],.react-aria-CalendarCell button,.react-aria-CalendarGridCell button{width:36px;height:36px;min-width:36px;padding:0!important;border-radius:50%!important;background:transparent!important;border:0!important;display:inline-flex;align-items:center;justify-content:center}
 .react-aria-Popover [role=gridcell] button:hover,[data-baseweb=calendar] [role=gridcell] button:hover{background:@PANEL2@!important;border-radius:50%!important}
@@ -203,50 +227,75 @@ span[data-baseweb=tag]{background:@PANEL2@!important;color:@TEXT@!important}
 .react-aria-Popover [role=listbox] [role=option],.react-aria-Popover [role=listbox] [role=option] *,.react-aria-Popover [role=listbox] button{color:@TEXT@!important;-webkit-text-fill-color:@TEXT@!important;opacity:1!important}
 .react-aria-Popover [role=listbox] [role=option]:hover,.react-aria-Popover [role=listbox] button:hover{background:@PANEL2@!important}
 .react-aria-Popover [role=listbox] [role=option][aria-selected=true],.react-aria-Popover [role=listbox] button[aria-pressed=true]{background:@EMERALD@!important;color:@ONACC@!important;-webkit-text-fill-color:@ONACC@!important;border-radius:8px}
-.react-aria-Popover [role=listbox] [aria-disabled=true],.react-aria-Popover [role=listbox] button:disabled{color:@MUTED@!important;-webkit-text-fill-color:@MUTED@!important;opacity:1!important}
 .react-aria-Popover [aria-disabled=true],.react-aria-Popover button:disabled{color:@MUTED@!important;-webkit-text-fill-color:@MUTED@!important;opacity:1!important}
-/* select/date preset menus are portaled outside their widget; force readable theme colors */
 [role=listbox],[role=menu],[data-testid=stSelectboxVirtualDropdown],[data-baseweb=menu]{background:@PANEL@!important;color:@TEXT@!important}
 [role=listbox] [role=option],[role=listbox] [role=option] *,[role=menu] [role=menuitem],[role=menu] [role=menuitem] *,[data-testid=stSelectboxVirtualDropdown] *,[data-baseweb=menu] li,[data-baseweb=menu] li *{color:@TEXT@!important;-webkit-text-fill-color:@TEXT@!important;opacity:1!important}
 [role=listbox] [role=option]:hover,[role=listbox] [role=option][aria-selected=true],[role=menu] [role=menuitem]:hover,[data-testid=stSelectboxVirtualDropdown] [role=option]:hover,[data-testid=stSelectboxVirtualDropdown] [aria-selected=true],[data-baseweb=menu] li:hover{background:@PANEL2@!important}
 [role=listbox] [role=option][aria-disabled=true],[role=menu] [aria-disabled=true]{color:@MUTED@!important;-webkit-text-fill-color:@MUTED@!important}
-@media(max-width:768px){.block-container{padding:0 .9rem 2rem}.st-key-topnav{padding:8px clamp(12px,4vw,32px)}.pagehead h1{font-size:1.65rem}}
+@MINI@
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
 '''
     for k, v in p.items(): s = s.replace(f'@{k}@', v)
-    s = s.replace('@FONT@', FONT).replace('@SCHEME@', theme()).replace('@NAV_ICONS@', nav_icons)
-    st.markdown('<style>@import url("https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=IBM+Plex+Sans+Thai:wght@400;500;600&display=swap");' + s + '</style>', unsafe_allow_html=True)
+    mini = bool(st.session_state.get('mini', False))
+    mini_css = '''
+section[data-testid=stSidebar]{box-sizing:border-box!important;width:84px!important;min-width:84px!important;max-width:84px!important;flex:0 0 84px!important}
+[data-testid=stSidebarUserContent]{box-sizing:border-box;width:100%;padding:.8rem 0 1.5rem}
+[data-testid=stLayoutWrapper]:has(>.st-key-side_toggle){position:relative!important;top:auto;right:auto;width:100%!important}
+.st-key-side_toggle{box-sizing:border-box;width:100%!important;justify-content:center}
+.brand{box-sizing:border-box;width:100%;justify-content:center;margin:.9rem 0 .8rem;padding:0}.brand .logo{box-sizing:border-box;flex:0 0 48px;width:48px;height:48px}.brand .logo svg{width:26px;height:26px}.brand>div:last-child{display:none}.navlbl{display:none}
+.st-key-navlinks{box-sizing:border-box;align-items:center!important;justify-content:center!important;width:100%!important;margin:0!important;padding:0!important}
+.st-key-navlinks>div,.st-key-navlinks [data-testid=stButton]{box-sizing:border-box;width:48px!important;min-width:48px!important;max-width:48px!important;flex:0 0 48px!important;margin-inline:auto!important}
+.st-key-navlinks [data-testid=stButton] button{position:relative;box-sizing:border-box;width:48px!important;min-width:48px;height:48px;min-height:48px;margin:0 auto!important;padding:0!important;gap:0;justify-content:center!important;border-radius:15px}
+.st-key-navlinks [data-testid=stButton] button::before{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);margin:0!important}
+.st-key-navlinks [data-testid=stButton] button[kind=primary]{box-shadow:none!important;background:rgba(255,255,255,.26)!important}
+.st-key-navlinks [data-testid=stButton] button>div{display:none!important}
+.st-key-navlinks [data-testid=stButton] button:hover{transform:none}
+.st-key-theme_tg{box-sizing:border-box;width:100%;margin:1rem 0 0;display:flex;justify-content:center}.st-key-theme_tg [data-testid=stMarkdownContainer]{display:none}
+''' if mini else ''
+    s = s.replace('@MINI@', mini_css).replace('@SBW@', '84' if mini else '272').replace('@TGICON@', _mask('chev-r' if mini else 'chev-l'))
+    mb = ''.join(f'.js-plotly-plot .modebar-btn[data-val={v}]::before{{-webkit-mask-image:{_mask(n)};mask-image:{_mask(n)}}}' for v, n in [('in', 'zoom-in'), ('out', 'zoom-out'), ('reset', 'zoom-reset'), ('autoscale', 'zoom-reset')])
+    s = s.replace('@MODEBAR@', mb).replace('@FONT@', FONT).replace('@SCHEME@', theme()).replace('@NAV_ICONS@', nav_icons)
+    st.markdown('<style>@import url("https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=IBM+Plex+Sans+Thai:wght@400;500;600;700&display=swap");' + s + '</style>', unsafe_allow_html=True)
 
 def _persist():
     """จำธีมที่เลือกไว้ใน localStorage ของเบราว์เซอร์; เข้าครั้งแรกที่ยังไม่ได้ระบุธีมจะอ่านค่าที่จำไว้แล้วรีโหลด 1 ครั้งผ่าน ?theme="""
     ex = 'true' if st.session_state.get('theme_explicit') else 'false'
-    with st.container(key='persist'): st.iframe(f'''<script>(function(){{var t="{theme()}",ex={ex};try{{var P=window.parent;
+    with st.container(key='persist'): st.iframe(f'''<script>(function(){{var t="{theme()}",ex={ex};try{{var P=window.parent;setTimeout(function(){{try{{if(P.innerWidth>768){{var sb=P.document.querySelector('section[data-testid=stSidebar]'),cb=P.document.querySelector('[data-testid=stSidebarCollapsedControl] button');if(sb&&cb&&sb.getAttribute('aria-expanded')==='false')cb.click()}}}}catch(e){{}}}},700);
 if(ex){{P.localStorage.setItem("po_theme",t)}}else{{var s=P.localStorage.getItem("po_theme");
 if(s&&s!==t&&(s==="dark"||s==="light")){{var u=new URL(P.location.href);u.searchParams.set("theme",s);P.location.replace(u.toString())}}}}}}catch(e){{}}}})()</script>''', height=1)
 
 def begin():
     ss = st.session_state; ss['_n'] = 0
     if 'theme' not in ss:
-        q = st.query_params.get('theme'); ss['theme'] = q if q in PAL else 'dark'; ss['theme_explicit'] = q in PAL
+        q = st.query_params.get('theme'); ss['theme'] = q if q in PAL else 'light'; ss['theme_explicit'] = q in PAL
     css(); _persist()
+
+def _mini(): st.session_state['mini'] = not st.session_state.get('mini', False)
 
 def _flip():
     ss = st.session_state; ss['theme'] = 'light' if ss.get('theme_tg') else 'dark'; ss['theme_explicit'] = True; st.query_params['theme'] = ss['theme']
 
 def top_nav():
+    """เมนูแนวตั้งใน sidebar (สีน้ำเงิน) — คืนชื่อหน้าที่เลือก"""
     page = st.session_state.get('nav', 'Overview')
-    with st.container(key='topnav', horizontal=True, vertical_alignment='center'):
-        st.markdown(f'<div class=brand>{svg("trending-up",22,2.2)}Port Optimizer</div>', unsafe_allow_html=True, width='content')
-        with st.container(key='navlinks', horizontal=True, vertical_alignment='center'):
+    with st.sidebar:
+        with st.container(key='side_toggle'):
+            st.button('Menu', key='side_tg_btn', on_click=_mini)
+        st.markdown(f'<div class=brand><span class=logo>{svg("trending-up",24,2.5)}</span><div><b>Port Optimizer</b><small>Investment dashboard</small></div></div><div class=navlbl>MENU</div>', unsafe_allow_html=True)
+        with st.container(key='navlinks'):
             for i, (name, _) in enumerate(NAV):
                 with st.container(key=f'navitem-{i}'):
                     if st.button(name, key=f'nav_btn_{i}', type='primary' if page == name else 'tertiary', width='stretch'):
                         st.session_state['nav'] = name
                         st.rerun()
+        st.markdown('<div class=navlbl>THEME</div>', unsafe_allow_html=True)
         st.toggle('Light mode', value=theme() == 'light', key='theme_tg', on_change=_flip)
     return st.session_state.get('nav', 'Overview')
 
 # ---------- layout helpers ----------
-def page_head(title, sub=''): st.markdown(f'<div class=pagehead><h1>{title}</h1><p>{sub}</p></div>', unsafe_allow_html=True)
+def page_head(title, sub='', tag=''):
+    t = f'<span class=pill>{svg("calendar-range",15)}{tag}</span>' if tag else ''
+    st.markdown(f'<div class=pagehead><div><h1>{title}</h1><p>{sub}</p></div>{t}</div>', unsafe_allow_html=True)
 def section(t): st.markdown(f'<div class=sect>{t}</div>', unsafe_allow_html=True)
 def card():
     st.session_state['_n'] = st.session_state.get('_n', 0) + 1
@@ -262,8 +311,19 @@ def msg(kind, text):
     st.markdown(f'<div class="msg {kind}">{svg(ic,16)}<div>{text}</div></div>', unsafe_allow_html=True)
 def empty(title, m, icon='inbox'): st.markdown(f'<div class=empty>{svg(icon,28,1.6)}<b>{title}</b><span>{m}</span></div>', unsafe_allow_html=True)
 
+def rings(items):
+    """วงแหวนสรุป: items = [(ชื่อ, เปอร์เซ็นต์ 0-100, คำอธิบาย, สี)] — แสดงผลอย่างเดียว ตัวเลขคำนวณมาจากภายนอก"""
+    h = ''.join(f'<div class=rw><div class=ring style="--p:{max(0, min(100, v)):.0f};--c:{c}"><b>{v:.0f}%</b></div><div class=lb>{html.escape(n)}</div><div class=sb>{html.escape(sub)}</div></div>' for n, v, sub, c in items)
+    st.markdown(f'<div class=rings>{h}</div>', unsafe_allow_html=True)
+
+def hbars(rows, color=None, two=False):
+    """แถบแนวนอน: rows = [(ticker, ข้อความค่า, สัดส่วน 0-1, สี(ไม่บังคับ))]"""
+    c0 = color or pal()['EMERALD']
+    h = ''.join(f'<div class=hb><span class=nm>{AS.badge(s,20) if s in AS.INFO else ""}{html.escape(s)}</span><span class=tr><i style="width:{max(2, min(100, f * 100)):.1f}%;--c:{(c[0] if c else c0)}"></i></span><span class=vl>{html.escape(t)}</span></div>' for s, t, f, *c in rows)
+    st.markdown(f'<div class="hbs{" two" if two else ""}">{h}</div>', unsafe_allow_html=True)
+
 def cards(items):
-    """item = (name, value) | dict(name,value,icon,ticker,unit,sub,tone,accent) ; tone: pos|neg ; accent: green|red|amber|blue ; ถ้า ticker เป็นสินทรัพย์จะแสดงโลโก้/ชื่อ"""
+    """item = (name, value) | dict(name,value,icon,ticker,unit,sub,tone,accent) ; tone: pos|neg ; accent: green|gray|amber|blue ; ถ้า ticker เป็นสินทรัพย์จะแสดงโลโก้/ชื่อ"""
     h = ''
     for it in items:
         d = it if isinstance(it, dict) else dict(name=it[0], value=it[1])
@@ -277,14 +337,23 @@ def cards(items):
         h += f'<div class="kpi{acc}"><div class=top><span>{d["name"]}</span>{ic}</div>{who}<div class="{vcls} {tone}">{d["value"]}{unit}</div>{sub}</div>'
     st.markdown(f'<div class=kpis>{h}</div>', unsafe_allow_html=True)
 
-def chart(f, title, x, y, desc, height=None, top=None, **kw):
+def rgba(c, a):
+    c = c.lstrip('#'); return f'rgba({int(c[0:2], 16)},{int(c[2:4], 16)},{int(c[4:6], 16)},{a})' if len(c) == 6 else c
+
+def chart(f, title, x, y, desc, height=None, top=None, area=False, **kw):
+    """กราฟในการ์ด; area=True เติมสีอ่อนใต้เส้น (เหมือนกราฟพื้นที่ในแดชบอร์ดตัวอย่าง)"""
     p = pal()
     f.update_layout(template=f'port_{theme()}', paper_bgcolor=p['PANEL'], plot_bgcolor=p['PANEL'], font=dict(family=FONT, color=p['TEXT']), dragmode='pan',
-                    xaxis_title=x, yaxis_title=y, xaxis=dict(tickfont=dict(color=p['TEXT']), title=dict(font=dict(color=p['MUTED']))),
-                    yaxis=dict(tickfont=dict(color=p['TEXT']), title=dict(font=dict(color=p['MUTED']))), title=None, legend_title_text='',
-                    legend=dict(font=dict(color=p['TEXT'])), showlegend=(len(f.data) > 1) or any(t.type == 'pie' for t in f.data))
+                    xaxis_title=x, yaxis_title=y, xaxis=dict(tickfont=dict(color=p['MUTED']), title=dict(font=dict(color=p['MUTED']))),
+                    yaxis=dict(tickfont=dict(color=p['MUTED']), title=dict(font=dict(color=p['MUTED']))), title=None, legend_title_text='',
+                    legend=dict(font=dict(color=p['TEXT']), orientation='h', yanchor='bottom', y=1.02, xanchor='left', x=0),
+                    showlegend=(len(f.data) > 1) or any(t.type == 'pie' for t in f.data))
     f.update_traces(textfont_color=p['TEXT'], selector=dict(type='scatter'))
-    if height: f.update_layout(height=height)
+    f.update_traces(marker_cornerradius=6, selector=dict(type='bar'))
+    if area:
+        for t in f.data:
+            if t.type == 'scatter' and getattr(t.line, 'color', None) and str(t.line.color).startswith('#'): t.update(fill='tozeroy', fillcolor=rgba(t.line.color, .1))
+    f.update_layout(height=height or 340, modebar=dict(bgcolor='rgba(0,0,0,0)', color=p['MUTED'], activecolor=p['EMERALD']))
     with card():
         head(title, desc)
         if top: top()
@@ -351,7 +420,7 @@ def table_html(d):
             tds += f'<td{" class=n" if num else ""} data-v="{sv or html.escape(str(v))}">{t}</td>'
         body += f'<tr>{tds}</tr>'
     return f'''<style>*{{box-sizing:border-box}}html,body{{height:100%;background-color:{p["PANEL"]}!important;color:{p["TEXT"]}}}body{{margin:0;font-family:{FONT};background-color:{p["PANEL"]}!important;color:{p["TEXT"]};font-size:13px}}
-.w{{overflow:auto;max-height:100vh;border:1px solid {p["BORDER"]};border-radius:8px;background-color:{p["PANEL"]}}}table{{border-collapse:collapse;width:100%;background-color:{p["PANEL"]}}}
+.w{{overflow:auto;max-height:100vh;border:1px solid {p["BORDER"]};border-radius:14px;background-color:{p["PANEL"]}}}table{{border-collapse:collapse;width:100%;background-color:{p["PANEL"]}}}
 th{{position:sticky;top:0;background:{p["PANEL2"]};color:{p["MUTED"]};text-align:left;font-weight:600;padding:9px 12px;white-space:nowrap;cursor:pointer;user-select:none;border-bottom:1px solid {p["BORDER"]}}}
 th:hover{{color:{p["TEXT"]}}}th i{{font-style:normal;margin-left:4px;font-size:10px}}
 td{{padding:7px 12px;border-bottom:1px solid {p["BORDER"]};white-space:nowrap;background-color:{p["PANEL"]};color:{p["TEXT"]}}}td.n{{text-align:right;font-variant-numeric:tabular-nums}}th.n{{text-align:right}}
@@ -377,7 +446,7 @@ def pie(w, height=380):
     """w: Series ticker->น้ำหนัก (ปรับให้รวม 1 เฉพาะเพื่อแสดงผล ไม่กระทบค่าที่คำนวณ); ลำดับชิ้น/สีตามสินทรัพย์ ไม่ตามขนาด"""
     p = pal(); w = w[w > 1e-6]; w = w.reindex([s for s in AS.ORDER if s in w.index] + [s for s in w.index if s not in AS.ORDER]); w = w / w.sum()
     pc = (w * 100).values
-    f = go.Figure(go.Pie(labels=list(w.index), values=list(pc), sort=False, direction='clockwise', hole=.5, marker=dict(colors=pie_colors(w.index), line=dict(color=p['PANEL'], width=2)),
+    f = go.Figure(go.Pie(labels=list(w.index), values=list(pc), sort=False, direction='clockwise', hole=.58, marker=dict(colors=pie_colors(w.index), line=dict(color=p['PANEL'], width=2)),
         customdata=[AS.name(s) for s in w.index], texttemplate='%{label}<br>%{value:.1f}%', textposition=['inside' if v >= 7 else 'outside' for v in pc],
         textfont=dict(color=['#FFFFFF' if v >= 7 else p['TEXT'] for v in pc], size=11), insidetextorientation='horizontal',
         hovertemplate='<b>%{label}</b> · %{customdata}<br>Allocation: %{value:.2f}%<extra></extra>'))

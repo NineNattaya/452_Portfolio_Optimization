@@ -1,6 +1,6 @@
 import os, logging, numpy as np, pandas as pd, streamlit as st, plotly.express as px, plotly.graph_objects as go
 from src import data, analysis as A, portfolio as P, ui, assets as AS
-st.set_page_config(page_title='Port Optimizer', layout='wide', initial_sidebar_state='auto')
+st.set_page_config(page_title='Port Optimizer', layout='wide', initial_sidebar_state='expanded')
 ui.begin()
 prices, Q = data.load(); syms = list(prices)
 TH = {'annual_return': 'ผลตอบแทนต่อปี (%)', 'cumulative': 'ผลตอบแทนสะสม (%)', 'annual_vol': 'ความผันผวนต่อปี (%)', 'sharpe': 'Sharpe (ผลตอบแทนส่วนเกินต่อความเสี่ยง)', 'max_drawdown': 'ขาดทุนสูงสุดจากจุดสูงสุด (%)', 'var95': 'VaR 95% ต่อวัน (%)', 'es95': 'Expected Shortfall 95% ต่อวัน (%)', 'mean': 'ผลตอบแทนเฉลี่ยรายวัน (%)', 'std': 'ความผันผวนรายวัน (%)', 'forecast_return': 'ผลตอบแทนคาดการณ์ 3 เดือน (%)', 'forecast_risk': 'ความเสี่ยงคาดการณ์ 3 เดือน (%)'}
@@ -13,7 +13,7 @@ def pct(d):
     return d.rename(columns=TH)
 table, chart, cards = ui.table, ui.chart, ui.cards
 def lines(d, title, y, desc, cmap=None, x='วันที่'):
-    f = px.line(d, color_discrete_map=cmap or {}, color_discrete_sequence=ui.COL); chart(f, title, x, y, desc)
+    f = px.line(d, color_discrete_map=cmap or {}, color_discrete_sequence=ui.COL); chart(f, title, x, y, desc, height=420)
 @st.cache_data
 def stats(start, end):
     out = {}
@@ -22,6 +22,7 @@ def stats(start, end):
         if len(x) > 30: out[s] = A.metrics(x.pct_change(), len(x) / max((x.index[-1] - x.index[0]).days / 365.25, .1))
     return pd.DataFrame(out).T
 lo = min(x.index[0] for x in prices.values()).date(); hi = max(x.index[-1] for x in prices.values()).date()
+TAG = 'ข้อมูลถึง ' + hi.strftime('%d/%m/%Y')
 def date_range(k):
     """ตัวเลือกช่วงเวลา (UI เท่านั้น) คืนค่า (start,end) หรือ None ถ้ายังเลือกไม่ครบ"""
     a, b = st.columns([1, 2]); n = a.selectbox('ช่วงย้อนหลัง', ['กำหนดเอง', 1, 3, 5, 10], key=k + '_n', format_func=lambda v: v if isinstance(v, str) else f'{v} ปีล่าสุด')
@@ -39,7 +40,7 @@ def hm(C, show):
     f.update_yaxes(autorange='reversed'); f.update_xaxes(tickangle=-45); return f
 
 def overview():
-    ui.page_head('Overview', 'สรุปผลตอบแทนและความเสี่ยงย้อนหลังของสินทรัพย์ทั้งหมด คำนวณใหม่ตามช่วงวันที่ที่เลือก')
+    ui.page_head('Overview', 'สรุปผลตอบแทนและความเสี่ยงย้อนหลังของสินทรัพย์ทั้งหมด คำนวณใหม่ตามช่วงวันที่ที่เลือก', TAG)
     rng = date_range('ov')
     if rng is None: return
     s, e = rng; p = ui.pal()
@@ -52,28 +53,42 @@ def overview():
     else:
         sub = f'จาก {len(T)} สินทรัพย์ · {s} ถึง {e}'
         cards([dict(name='Highest Return', icon='trending-up', ticker=hr, value=f'{hv*100:+.2f}', unit='% ต่อปี', sub=sub, tone='pos' if hv > 0 else 'neg', accent='green'),
-               dict(name='Lowest Return', icon='trending-down', ticker=lr, value=f'{lv*100:+.2f}', unit='% ต่อปี', sub=sub, tone='pos' if lv > 0 else 'neg', accent='red'),
+               dict(name='Lowest Return', icon='trending-down', ticker=lr, value=f'{lv*100:+.2f}', unit='% ต่อปี', sub=sub, tone='pos' if lv > 0 else 'neg', accent='gray'),
                dict(name='Highest Volatility', icon='activity', ticker=hh, value=f'{hhv*100:.2f}', unit='% ต่อปี', sub=sub, accent='amber'),
                dict(name='Lowest Volatility', icon='waves', ticker=ll, value=f'{llv*100:.2f}', unit='% ต่อปี', sub=sub, accent='blue')])
     ui.note('<b>นิยาม</b> · Return = ผลตอบแทนต่อปีแบบทบต้น (annualised) จากราคา/NAV เป็นบาท · Volatility = ส่วนเบี่ยงเบนมาตรฐานของผลตอบแทนรายวัน × √(จำนวนวันซื้อขายต่อปี) · ใช้นิยามเดียวกันทั้งเว็บไซต์' + (f'<br>ไม่นำมาคำนวณ (ข้อมูลไม่เกิน 30 รายการในช่วงนี้): {", ".join(skipped)}' if skipped else ''))
     ui.section('Charts')
     r = (T.annual_return.dropna() * 100).sort_values(ascending=False)
-    chart(go.Figure(go.Bar(x=r.index, y=r, marker_color=[p['POS'] if v >= 0 else p['NEG'] for v in r], customdata=[AS.name(i) for i in r.index], hovertemplate='<b>%{x}</b> · %{customdata}<br>Return: %{y:.2f}% p.a.<extra></extra>')), 'Stock Return Comparison', 'Asset (ticker)', RET_UNIT, 'เปรียบเทียบผลตอบแทนต่อปีของแต่ละสินทรัพย์ในช่วงที่เลือก (เขียว = บวก, แดง = ลบ) ใช้ดูว่าสินทรัพย์ใดให้ผลตอบแทนสูงหรือต่ำกว่ากัน')
     v = (T.annual_vol.dropna() * 100).sort_values(ascending=False)
-    chart(go.Figure(go.Bar(x=v.index, y=v, marker_color=p['BLUE'], customdata=[AS.name(i) for i in v.index], hovertemplate='<b>%{x}</b> · %{customdata}<br>Volatility: %{y:.2f}% p.a.<extra></extra>')), 'Stock Volatility Comparison', 'Asset (ticker)', VOL_UNIT, 'เปรียบเทียบความผันผวนต่อปี ยิ่งสูงยิ่งหมายถึงราคาแกว่งมาก ใช้ประเมินระดับความเสี่ยงของแต่ละสินทรัพย์')
+    chart(go.Figure(go.Bar(x=r.index, y=r, marker_color=[p['POS'] if v_ >= 0 else p['NEG'] for v_ in r], customdata=[AS.name(i) for i in r.index], hovertemplate='<b>%{x}</b> · %{customdata}<br>Return: %{y:.2f}% p.a.<extra></extra>')), 'Stock Return Comparison', 'Asset (ticker)', RET_UNIT, 'ผลตอบแทนต่อปีของแต่ละสินทรัพย์ (เขียว = บวก, เหลืองเข้ม = ลบ) ดูว่าตัวใดให้ผลตอบแทนสูงหรือต่ำกว่ากัน', height=420)
+    ar, sh, av = T.annual_return.dropna(), T.sharpe.dropna(), T.annual_vol.dropna()
+    c1, c2 = st.columns(2)
+    with c1:
+        with ui.card():
+            ui.head('ภาพรวมสินทรัพย์', f'สัดส่วนจาก {len(T)} สินทรัพย์ในช่วงที่เลือก')
+            ui.rings([('ผลตอบแทนเป็นบวก', (ar > 0).mean() * 100 if len(ar) else 0, f'{int((ar > 0).sum())} จาก {len(ar)} ตัว', p['POS']), ('Sharpe > 1', (sh > 1).mean() * 100 if len(sh) else 0, f'{int((sh > 1).sum())} จาก {len(sh)} ตัว', p['EMERALD']),
+                      ('ผันผวน < 15%/ปี', (av < .15).mean() * 100 if len(av) else 0, f'{int((av < .15).sum())} จาก {len(av)} ตัว', p['AMBER'])])
+    with c2:
+        with ui.card():
+            ui.head('Sharpe สูงสุด 5 อันดับ', 'ผลตอบแทนส่วนเกินต่อความเสี่ยง (ยิ่งสูงยิ่งดี)')
+            top5 = sh.sort_values(ascending=False).head(5); mx = max(float(top5.max()), 1e-9) if len(top5) else 1
+            ui.hbars([(k, f'{x_:.2f}', max(float(x_), 0) / mx, AS.color(k)) for k, x_ in top5.items()])
+    chart(go.Figure(go.Bar(x=v.index, y=v, marker_color=p['BLUE'], customdata=[AS.name(i) for i in v.index], hovertemplate='<b>%{x}</b> · %{customdata}<br>Volatility: %{y:.2f}% p.a.<extra></extra>')), 'Stock Volatility Comparison', 'Asset (ticker)', VOL_UNIT, 'ความผันผวนต่อปี ยิ่งสูงยิ่งหมายถึงราคาแกว่งมาก ใช้ประเมินระดับความเสี่ยงของแต่ละสินทรัพย์', height=420)
+    sc = pd.DataFrame({'Ticker': T.index, 'vol': T.annual_vol.values * 100, 'ret': T.annual_return.values * 100})
+    f = go.Figure(go.Scatter(x=sc.vol, y=sc.ret, mode='markers+text', text=sc.Ticker, textposition='top center', textfont=dict(size=10), cliponaxis=False, marker=dict(size=14, color=[AS.color(t) for t in sc.Ticker], line=dict(color=p['PANEL'], width=1)),
+        customdata=np.c_[[AS.name(t) for t in sc.Ticker], [AS.kind(t) for t in sc.Ticker]], hovertemplate='<b>%{text}</b> · %{customdata[0]}<br>%{customdata[1]}<br>Volatility: %{x:.2f}% p.a.<br>Return: %{y:.2f}% p.a.<extra></extra>'))
+    chart(f, 'Risk vs. Return', VOL_UNIT, RET_UNIT, 'แต่ละจุดคือหนึ่งสินทรัพย์: แกน X = ความเสี่ยง, แกน Y = ผลตอบแทน จุดซ้ายบนให้ผลตอบแทนสูงต่อความเสี่ยงที่น้อยกว่า', height=520)
     M = data.monthly().loc[s:e]; C = M.corr(min_periods=24)
     if M.dropna(how='all').shape[0] < 24 or C.isna().all().all(): ui.empty('คำนวณ Correlation ไม่ได้', 'ช่วงที่เลือกมีข้อมูลรายเดือนน้อยกว่า 24 เดือน กรุณาขยายช่วงวันที่', 'triangle-alert')
     else:
         def tog(): st.radio('Correlation labels', ['Show Values', 'Hide Values'], horizontal=True, key='corr_vals', label_visibility='collapsed')
-        chart(hm(C, st.session_state.get('corr_vals', 'Show Values') == 'Show Values'), 'Correlation Matrix', 'Asset (ticker)', 'Asset (ticker)', 'ค่าสัมประสิทธิ์สหสัมพันธ์ของผลตอบแทนรายเดือนแต่ละคู่ (-1 ถึง +1) ค่าต่ำหรือติดลบช่วยกระจายความเสี่ยง ไม่ใช่ความสัมพันธ์เชิงเหตุและผล · สลับ Show/Hide Values ได้โดยกราฟและสีเดิม', height=640, top=tog)
-    sc = pd.DataFrame({'Ticker': T.index, 'vol': T.annual_vol.values * 100, 'ret': T.annual_return.values * 100})
-    f = go.Figure(go.Scatter(x=sc.vol, y=sc.ret, mode='markers+text', text=sc.Ticker, textposition='top center', textfont=dict(size=10), cliponaxis=False, marker=dict(size=12, color=[AS.color(t) for t in sc.Ticker], line=dict(color=p['PANEL'], width=1)),
-        customdata=np.c_[[AS.name(t) for t in sc.Ticker], [AS.kind(t) for t in sc.Ticker]], hovertemplate='<b>%{text}</b> · %{customdata[0]}<br>%{customdata[1]}<br>Volatility: %{x:.2f}% p.a.<br>Return: %{y:.2f}% p.a.<extra></extra>'))
-    chart(f, 'Risk vs. Return', VOL_UNIT, RET_UNIT, 'แต่ละจุดคือหนึ่งสินทรัพย์: แกน X = ความเสี่ยง, แกน Y = ผลตอบแทน จุดที่อยู่ซ้ายบนให้ผลตอบแทนสูงต่อความเสี่ยงที่น้อยกว่า (สีประจำสินทรัพย์เหมือนกันทุกหน้า)', height=520)
+        chart(hm(C, st.session_state.get('corr_vals', 'Show Values') == 'Show Values'), 'Correlation Matrix', 'Asset (ticker)', 'Asset (ticker)', 'สหสัมพันธ์ของผลตอบแทนรายเดือนแต่ละคู่ (-1 ถึง +1) ค่าต่ำหรือติดลบช่วยกระจายความเสี่ยง ไม่ใช่ความสัมพันธ์เชิงเหตุและผล · สลับ Show/Hide Values ได้', height=660, top=tog)
+    with ui.card():
+        ui.head('Maximum Drawdown', 'การลดลงมากที่สุดจากจุดสูงสุดก่อนหน้า (แถบยาว = ขาดทุนหนัก)')
+        d = (T.max_drawdown.dropna() * 100).sort_values(); mx = max(float(d.abs().max()), 1e-9) if len(d) else 1
+        ui.hbars([(k, f'{x_:.1f}%', abs(float(x_)) / mx) for k, x_ in d.items()], p['AMBER'], two=True)
     W = (1 + M.fillna(0)).cumprod().where(M.notna()) - 1
     if len(W): lines(W * 100, 'Cumulative Return (monthly, THB)', 'Cumulative return (%)', 'ผลตอบแทนสะสมรายเดือน แต่ละตัวเริ่มนับจากวันที่มีข้อมูล คลิกชื่อในคำอธิบายกราฟเพื่อซ่อน/แสดงเส้น', {t: AS.color(t) for t in W.columns})
-    d = (T.max_drawdown.dropna() * 100).sort_values()
-    chart(go.Figure(go.Bar(x=d.index, y=d, marker_color=p['NEG'], hovertemplate='<b>%{x}</b><br>Max drawdown: %{y:.2f}%<extra></extra>')), 'Maximum Drawdown', 'Asset (ticker)', 'Max drawdown from peak (%)', 'การลดลงมากที่สุดจากจุดสูงสุดก่อนหน้า ยิ่งติดลบมากยิ่งเสี่ยงขาดทุนหนัก')
     ui.section('Detailed data')
     D = pct(T[['annual_return', 'cumulative', 'annual_vol', 'sharpe', 'max_drawdown', 'var95', 'es95']]); D.insert(0, 'ประเภท', Q.source.reindex(D.index)); D.index.name = 'สินทรัพย์'
     def flt(d):
@@ -85,7 +100,7 @@ def overview():
     table(f'Detailed Stock Data ({s} ถึง {e})', D, 'ค่าย้อนหลัง ไม่ใช่ค่าคาดการณ์ · คลิกหัวคอลัมน์เพื่อเรียงลำดับ', filters=flt)
 
 def single():
-    ui.page_head('Stock Analysis', 'วิเคราะห์สินทรัพย์รายตัว: ราคา ผลตอบแทน ความเสี่ยง และค่าคาดการณ์')
+    ui.page_head('Stock Analysis', 'วิเคราะห์สินทรัพย์รายตัว: ราคา ผลตอบแทน ความเสี่ยง และค่าคาดการณ์', TAG)
     with ui.card():
         ui.head('เลือกสินทรัพย์', 'คลิกการ์ดเพื่อเลือกสินทรัพย์ที่ต้องการวิเคราะห์ (เลือกได้ครั้งละ 1 ตัว)')
         sel, _ = ui.asset_picker('sa', syms, multi=False, lo=1, default=['NVDA'])
@@ -95,27 +110,31 @@ def single():
     st.markdown(f'<div class=chips><span class=chip style="font-size:1.25rem;padding:10px 22px 10px 10px;border-radius:12px;border-color:{c}">{AS.badge(s,52)}<span>{s}<br><small style="font-weight:400">{AS.name(s)} · {AS.kind(s)}</small></span></span></div>', unsafe_allow_html=True)
     with st.spinner('กำลังคำนวณค่าคาดการณ์'): f = A.forecast(s, h)
     T = stats(lo, hi); t = T.loc[s]
-    cards([dict(name='ราคา/NAV ล่าสุด', icon='banknote', value=f'{x.iloc[-1]:,.2f}', unit='บาท'), dict(name='ผลตอบแทนต่อปี', icon='trending-up', value=f'{t.annual_return:.1%}', tone='pos' if t.annual_return > 0 else 'neg'),
-           dict(name='ความผันผวนต่อปี', icon='activity', value=f'{t.annual_vol:.1%}'), dict(name='Sharpe Ratio', icon='percent', value=f'{t.sharpe:.2f}'),
+    cards([dict(name='ราคา/NAV ล่าสุด', icon='banknote', value=f'{x.iloc[-1]:,.2f}', unit='บาท', accent='blue'), dict(name='ผลตอบแทนต่อปี', icon='trending-up', value=f'{t.annual_return:.1%}', tone='pos' if t.annual_return > 0 else 'neg', accent='green'),
+           dict(name='ความผันผวนต่อปี', icon='activity', value=f'{t.annual_vol:.1%}', accent='amber'), dict(name='Sharpe Ratio', icon='percent', value=f'{t.sharpe:.2f}', accent='gray'),
            dict(name='Maximum Drawdown', icon='trending-down', value=f'{t.max_drawdown:.1%}', tone='neg'),
            dict(name=f'คาดการณ์ {h} เดือน', icon='target', value=f'{f["forecast_return"]:.1%}', tone='pos' if f['forecast_return'] > 0 else 'neg'), dict(name=f'ความเสี่ยง {h} เดือน', icon='waves', value=f'{f["forecast_risk"]:.1%}')])
     ui.note(f'ข้อมูล {x.index[0].date()} ถึง {x.index[-1].date()} จำนวน {len(x)} รายการ · ค่าคาดการณ์ เป็นเพียงค่าประมาณจากข้อมูลในอดีต ไม่ใช่การรับประกันผลตอบแทนในอนาคต')
     table('ตัวชี้วัดผลตอบแทนและความเสี่ยงย้อนหลัง', pct(T.loc[[s], ['cumulative', 'mean', 'annual_return', 'std', 'annual_vol', 'sharpe', 'max_drawdown', 'var95', 'es95']]).rename_axis('สินทรัพย์'))
-    cm = {'ราคา/NAV (บาท)': c}
-    def one(d, title, y, desc, name):
-        d = d.rename(name) if hasattr(d, 'rename') else d; chart(px.line(d.to_frame(), color_discrete_sequence=[c]), title, 'วันที่', y, desc)
-    one(x, 'แนวโน้มราคา/NAV (ข้อมูลย้อนหลัง)', 'ราคา/NAV (บาท)', 'แสดงราคาตามเวลา เพื่อดูแนวโน้ม', s); one(((1 + r).cumprod() - 1) * 100, 'ผลตอบแทนสะสม', 'ผลตอบแทนสะสม (%)', 'ใช้ติดตามผลตอบแทนย้อนหลัง', s)
-    one(x.pct_change(252) * 100, 'Rolling Return 1 ปี', 'ผลตอบแทน 1 ปี (%)', 'ใช้ดูผลตอบแทนของการถือครองหนึ่งปีในแต่ละช่วง', s)
-    one(r.rolling(63).std() * np.sqrt(252) * 100, 'Rolling Volatility 63 วัน', 'ความผันผวน (% ต่อปี)', 'ใช้ตรวจสอบการเปลี่ยนแปลงของระดับความเสี่ยง', s); one((x / x.cummax() - 1) * 100, 'Drawdown', 'Drawdown (%)', 'แสดงการลดลงจากจุดสูงสุดก่อนหน้า', s)
+    def one(d, title, y, desc, name, ht=None):
+        d = d.rename(name) if hasattr(d, 'rename') else d; chart(px.line(d.to_frame(), color_discrete_sequence=[c]), title, 'วันที่', y, desc, area=True, height=ht)
+    ui.section('Charts')
+    one(x, 'แนวโน้มราคา/NAV (ข้อมูลย้อนหลัง)', 'ราคา/NAV (บาท)', 'แสดงราคาตามเวลา เพื่อดูแนวโน้ม', s, 440)
+    c1, c2 = st.columns(2)
+    with c1: one(((1 + r).cumprod() - 1) * 100, 'ผลตอบแทนสะสม', 'ผลตอบแทนสะสม (%)', 'ใช้ติดตามผลตอบแทนย้อนหลัง', s)
+    with c2: one((x / x.cummax() - 1) * 100, 'Drawdown', 'Drawdown (%)', 'แสดงการลดลงจากจุดสูงสุดก่อนหน้า', s)
+    c1, c2 = st.columns(2)
+    with c1: one(x.pct_change(252) * 100, 'Rolling Return 1 ปี', 'ผลตอบแทน 1 ปี (%)', 'ใช้ดูผลตอบแทนของการถือครองหนึ่งปีในแต่ละช่วง', s)
+    with c2: one(r.rolling(63).std() * np.sqrt(252) * 100, 'Rolling Volatility 63 วัน', 'ความผันผวน (% ต่อปี)', 'ใช้ตรวจสอบการเปลี่ยนแปลงของระดับความเสี่ยง', s)
     g = px.histogram(r * 100, nbins=80); g.update_traces(marker_color=ui.pal()['BLUE'], hovertemplate='ผลตอบแทน %{x}%<br>จำนวน %{y} วัน<extra></extra>')
-    chart(g, 'การกระจายผลตอบแทนรายวัน', 'ผลตอบแทนรายวัน (%)', 'จำนวนวัน', 'ใช้ดูความถี่ของผลตอบแทนแต่ละระดับ')
-    m = data.monthly([s])[s].dropna(); d = m.index[-1] + pd.offsets.MonthEnd(h)
-    for title, hist, val, band, unit in [(f'ผลตอบแทนราย {h} เดือน: ข้อมูลจริง (ย้อนหลัง) และค่าคาดการณ์', (1 + m).rolling(h).apply(np.prod) - 1, f['forecast_return'], (f['q10'], f['q90']), 'ผลตอบแทน (%)'), (f'ความผันผวนราย {h} เดือน: ข้อมูลจริง (ย้อนหลัง) และค่าคาดการณ์', np.sqrt((m ** 2).rolling(h).mean() * h), f['forecast_risk'], None, 'ความผันผวน (%)')]:
+    chart(g, 'การกระจายผลตอบแทนรายวัน', 'ผลตอบแทนรายวัน (%)', 'จำนวนวัน', 'ใช้ดูความถี่ของผลตอบแทนแต่ละระดับ', height=340)
+    m = data.monthly([s])[s].dropna(); d = m.index[-1] + pd.offsets.MonthEnd(h); fc = st.columns(2)
+    for cc, (title, hist, val, band, unit) in zip(fc, [(f'ผลตอบแทนราย {h} เดือน: ข้อมูลจริง (ย้อนหลัง) และค่าคาดการณ์', (1 + m).rolling(h).apply(np.prod) - 1, f['forecast_return'], (f['q10'], f['q90']), 'ผลตอบแทน (%)'), (f'ความผันผวนราย {h} เดือน: ข้อมูลจริง (ย้อนหลัง) และค่าคาดการณ์', np.sqrt((m ** 2).rolling(h).mean() * h), f['forecast_risk'], None, 'ความผันผวน (%)')]):
         g = go.Figure([go.Scatter(x=hist.index, y=hist * 100, name='ข้อมูลจริง (ย้อนหลัง)', line=dict(color=c)), go.Scatter(x=[d], y=[val * 100], name='ค่าคาดการณ์ (ไม่รับประกัน)', mode='markers', marker=dict(size=12, symbol='diamond', color=ui.pal()['AMBER']), error_y=None if band is None else dict(type='data', symmetric=False, array=[(band[1] - val) * 100], arrayminus=[(val - band[0]) * 100], color=ui.pal()['AMBER']))])
-        chart(g, title, 'วันที่', unit, 'เทียบค่าจริงกับค่าคาดการณ์ ช่วงแนวตั้ง (ถ้ามี) คือช่วง 80% จากความคลาดเคลื่อนในอดีต — เป็นค่าประมาณ ไม่ใช่การรับประกัน')
+        with cc: chart(g, title, 'วันที่', unit, 'เทียบค่าจริงกับค่าคาดการณ์ ช่วงแนวตั้ง (ถ้ามี) คือช่วง 80% จากความคลาดเคลื่อนในอดีต — เป็นค่าประมาณ ไม่ใช่การรับประกัน')
 
 def compare():
-    ui.page_head('Stock Comparison', 'จัดอันดับและเปรียบเทียบสินทรัพย์ตามช่วงเวลาและเกณฑ์ที่เลือก')
+    ui.page_head('Stock Comparison', 'จัดอันดับและเปรียบเทียบสินทรัพย์ตามช่วงเวลาและเกณฑ์ที่เลือก', TAG)
     with ui.card():
         ui.head('เลือกสินทรัพย์ที่ต้องการเปรียบเทียบ', 'เลือกอย่างน้อย 2 ตัว (ไม่จำกัดสูงสุด) — สินทรัพย์ที่เลือกจะแสดงเป็นชิปด้านบนเสมอ')
         sel, ok = ui.asset_picker('sc', syms, multi=True, lo=2, default=['NVDA', 'MSFT', 'TLT', 'SCB_SET50'])
@@ -131,11 +150,18 @@ def compare():
     with st.spinner('กำลังคำนวณค่าคาดการณ์'): f = pd.DataFrame([A.forecast(s, 3) for s in sel]).set_index('symbol')
     t = t.loc[sel].join(f[['forecast_return', 'forecast_risk']]); p = ui.pal()
     opts = {'ผลตอบแทนสูงสุด': ('annual_return', False), 'ผลตอบแทนต่ำสุด': ('annual_return', True), 'ความเสี่ยงต่ำสุด': ('annual_vol', True), 'ความเสี่ยงสูงสุด': ('annual_vol', False), 'Sharpe สูงสุด': ('sharpe', False), 'Drawdown น้อยสุด': ('max_drawdown', False), 'Forecast Return สูงสุด': ('forecast_return', False), 'Forecast Risk ต่ำสุด': ('forecast_risk', True)}
-    o = st.selectbox('จัดลำดับตาม', list(opts)); k, up = opts[o]; t = t.sort_values(k, ascending=up); t.insert(0, 'อันดับ', range(1, len(t) + 1))
+    cards([dict(name='Highest Return', icon='trending-up', ticker=t.annual_return.idxmax(), value=f'{t.annual_return.max()*100:+.2f}', unit='% ต่อปี', accent='green'),
+           dict(name='Lowest Volatility', icon='waves', ticker=t.annual_vol.idxmin(), value=f'{t.annual_vol.min()*100:.2f}', unit='% ต่อปี', accent='blue'),
+           dict(name='Best Sharpe', icon='percent', ticker=t.sharpe.idxmax(), value=f'{t.sharpe.max():.2f}', accent='amber'),
+           dict(name='Smallest Drawdown', icon='trending-down', ticker=t.max_drawdown.idxmax(), value=f'{t.max_drawdown.max()*100:.1f}', unit='%', accent='gray')])
+    with ui.card():
+        ui.head('เกณฑ์การจัดอันดับ', 'เลือกตัวชี้วัดที่ต้องการใช้เรียงลำดับสินทรัพย์')
+        o = st.selectbox('จัดลำดับตาม', list(opts))
+    k, up = opts[o]; t = t.sort_values(k, ascending=up); t.insert(0, 'อันดับ', range(1, len(t) + 1))
     mul = 1 if k == 'sharpe' else 100
     g = go.Figure(go.Bar(x=t.index, y=t[k] * mul, marker_color=[AS.color(i) for i in t.index], customdata=np.c_[[AS.name(i) for i in t.index], t['อันดับ'], t.annual_return * 100, t.annual_vol * 100],
         hovertemplate='<b>%{x}</b> · %{customdata[0]}<br>อันดับ %{customdata[1]}<br>ผลตอบแทน: %{customdata[2]:.2f}% p.a.<br>ความผันผวน: %{customdata[3]:.2f}% p.a.<br>' + TH[k].split(' (')[0] + ': %{y:.2f}<extra></extra>'))
-    chart(g, 'อันดับสินทรัพย์: ' + o, 'สินทรัพย์ (ticker)', TH[k], 'ชี้เมาส์เพื่อดูรายละเอียด ใช้เปรียบเทียบตามเกณฑ์ที่เลือก (สีประจำสินทรัพย์เหมือนกันทุกหน้า)')
+    chart(g, 'อันดับสินทรัพย์: ' + o, 'สินทรัพย์ (ticker)', TH[k], 'ชี้เมาส์เพื่อดูรายละเอียด ใช้เปรียบเทียบตามเกณฑ์ที่เลือก (สีประจำสินทรัพย์เหมือนกันทุกหน้า)', height=380)
     L = [('Return', 'annual_return', 100, 'ผลตอบแทนต่อปี (% p.a.)'), ('Volatility', 'annual_vol', 100, 'ความผันผวนต่อปี (% p.a.)'), ('Sharpe Ratio', 'sharpe', 1, 'Sharpe (ไม่มีหน่วย)'), ('Maximum Drawdown', 'max_drawdown', 100, 'Max drawdown (%)')]
     for (a, b), cols in zip([(L[0], L[1]), (L[2], L[3])], [st.columns(2)] * 2):
         for (ti, kk, m, yl), cc in zip((a, b), cols):
@@ -167,7 +193,7 @@ def admin_evidence(S_):
         if S_['table']: table('ผลประเมิน walk-forward', evidence_table(S_))
 
 def build():
-    ui.page_head('Portfolio Builder', 'ดูระดับความเสี่ยงย้อนหลังของสินทรัพย์แต่ละตัวก่อนเลือก แล้วให้ระบบแนะนำสัดส่วนการลงทุน')
+    ui.page_head('Portfolio Builder', 'ดูระดับความเสี่ยงย้อนหลังของสินทรัพย์แต่ละตัวก่อนเลือก แล้วให้ระบบแนะนำสัดส่วนการลงทุน', TAG)
     T = stats(lo, hi)
     info = {s: f'{A.risk_level(T.loc[s, "annual_vol"])} · σ {T.loc[s, "annual_vol"]:.1%}/ปี · ผลตอบแทน {T.loc[s, "annual_return"]:.1%}/ปี'
             for s in T.index if pd.notna(T.loc[s, 'annual_vol'])}
@@ -188,24 +214,26 @@ def build():
         if selected_risk:
             table('ความเสี่ยงรายสินทรัพย์ก่อนจัดพอร์ต', pd.DataFrame(selected_risk).set_index('สินทรัพย์'),
                   'ความผันผวนสูงหมายถึงผลตอบแทนแกว่งมากในอดีต ไม่ใช่สัดส่วนความเสี่ยงของพอร์ต')
-    with ui.card():
-        ui.head('2) ตั้งค่าการลงทุน', 'ระบุระยะเวลา และจำนวนเงินลงทุน (ถ้าต้องการ)')
-        a, b = st.columns(2); h = a.selectbox('ระยะเวลาลงทุน (เดือน)', list(P.HORIZONS), 1); amt = b.number_input('จำนวนเงินลงทุน (บาท, ไม่บังคับ — ถ้าเว้นว่างจะแสดงเป็น % เท่านั้น)', min_value=1.0, value=None)
-    if ok:
-        R0 = data.monthly(sel).dropna()
-        if len(R0) >= 2:
-            Cm = R0.corr(); chart(hm(Cm, True), 'Correlation ของกลุ่มที่เลือก', 'สินทรัพย์', 'สินทรัพย์', 'ใช้พิจารณาการเคลื่อนไหวร่วมกันของสินทรัพย์ ไม่ใช่เหตุและผล', height=420)
-        else: ui.empty('ข้อมูลร่วมไม่เพียงพอ', 'สินทรัพย์ที่เลือกมีช่วงข้อมูลร่วมกันสั้นเกินไป', 'triangle-alert')
-    if st.button('Analyze / วิเคราะห์พอร์ต', type='primary', disabled=not ok):
+    c1, c2 = st.columns([2, 3])
+    with c1:
+        with ui.card():
+            ui.head('2) ตั้งค่าการลงทุน', 'ระบุระยะเวลา และจำนวนเงินลงทุน (ถ้าต้องการ)')
+            h = st.selectbox('ระยะเวลาลงทุน (เดือน)', list(P.HORIZONS), 1); amt = st.number_input('จำนวนเงินลงทุน (บาท, ไม่บังคับ — ถ้าเว้นว่างจะแสดงเป็น % เท่านั้น)', min_value=1.0, value=None)
+            go_ = st.button('Analyze / วิเคราะห์พอร์ต', type='primary', disabled=not ok, width='stretch')
+    with c2:
+        if ok:
+            R0 = data.monthly(sel).dropna()
+            if len(R0) >= 2: chart(hm(R0.corr(), True), 'Correlation ของกลุ่มที่เลือก', 'สินทรัพย์', 'สินทรัพย์', 'ใช้พิจารณาการเคลื่อนไหวร่วมกันของสินทรัพย์ ไม่ใช่เหตุและผล', height=420)
+            else: ui.empty('ข้อมูลร่วมไม่เพียงพอ', 'สินทรัพย์ที่เลือกมีช่วงข้อมูลร่วมกันสั้นเกินไป', 'triangle-alert')
+        else: ui.empty('ยังเลือกสินทรัพย์ไม่ครบเงื่อนไข', f'เลือก {P.MIN_ASSETS}–{P.MAX_ASSETS} ตัวด้านบน เพื่อดู Correlation และกดวิเคราะห์พอร์ต', 'briefcase-business')
+    if go_:
         try:
             with st.spinner('กำลังคำนวณพอร์ต (ครั้งแรกอาจใช้เวลาสักครู่)'): x = P.analyze(sel, h, amt)   # ตรวจ 5-8 ซ้ำฝั่ง backend
             res = dict(sel=list(sel), h=h, amt=amt, selection=x['selection'], model=x['model'], w=None)
             if x['optimization']: res['w'] = pd.Series(x['optimization']['results'][x['model']]['weights'])
             st.session_state.res = res
         except (ValueError, RuntimeError) as e: ui.msg('err', f'วิเคราะห์ไม่ได้: {e}'); st.session_state.pop('res', None)
-    if 'res' not in st.session_state: 
-        if not ok: ui.empty('ยังเลือกสินทรัพย์ไม่ครบเงื่อนไข', f'เลือก {P.MIN_ASSETS}–{P.MAX_ASSETS} ตัวด้านบน แล้วกดปุ่ม Analyze', 'briefcase-business')
-        return
+    if 'res' not in st.session_state: return
     res = st.session_state.res; sel0, h, amt, S_ = res['sel'], res['h'], res['amt'], res['selection']
     if sel0 != sel or h != st.session_state.res['h']: ui.note('ผลด้านล่างเป็นของการวิเคราะห์ครั้งล่าสุด หากเปลี่ยนสินทรัพย์หรือระยะเวลาแล้วให้กด Analyze ใหม่')
     ui.section('Result'); ui.chips(sel0)
@@ -216,22 +244,23 @@ def build():
     expected_return = float(w.values @ R.mean().values * 12) * 100
     historical_return = P.metrics(R @ w.values, 12)['annual_return'] * 100
     f = sum(a * A.forecast(s, h)['forecast_return'] for a, s in zip(w.values, R.columns))
-    cards([dict(name='ผลตอบแทนคาดหวังต่อปี', icon='trending-up', value=f'{expected_return:.2f}%', tone='pos' if expected_return > 0 else 'neg'),
-           dict(name='ผลตอบแทนย้อนหลังต่อปี', icon='trending-up', value=f'{historical_return:.2f}%', tone='pos' if historical_return > 0 else 'neg'),
-           dict(name=f'ผลตอบแทนคาดการณ์ {h} เดือน', icon='target', value=f'{f:.2%}', tone='pos' if f > 0 else 'neg')])
+    cards([dict(name='ผลตอบแทนคาดหวังต่อปี', icon='trending-up', value=f'{expected_return:.2f}%', tone='pos' if expected_return > 0 else 'neg', accent='blue'),
+           dict(name='ผลตอบแทนย้อนหลังต่อปี', icon='trending-up', value=f'{historical_return:.2f}%', tone='pos' if historical_return > 0 else 'neg', accent='green'),
+           dict(name=f'ผลตอบแทนคาดการณ์ {h} เดือน', icon='target', value=f'{f:.2%}', tone='pos' if f > 0 else 'neg', accent='amber')])
     ui.note(f'ข้อมูลร่วม {R.index[0].date()} ถึง {R.index[-1].date()} · ค่าเป็นประมาณการจากข้อมูลในอดีต ไม่รับประกันผลในอนาคต')
     t = pd.DataFrame({'สัดส่วนการลงทุน (%)': w * 100}); t.index.name = 'สินทรัพย์'
     if amt:
         t['เงินลงทุน (บาท)'] = w * amt; cards([dict(name='เงินลงทุนรวม', icon='banknote', value=f'{amt:,.0f}', unit='บาท'), dict(name='กำไรคาดการณ์', icon='trending-up', value=f'{amt*f:,.0f}', unit='บาท', tone='pos' if f > 0 else 'neg'), dict(name='มูลค่าคาดการณ์', icon='target', value=f'{amt*(1+f):,.0f}', unit='บาท')])
     if (w < 5e-5).any(): ui.note('สินทรัพย์ที่ได้ 0% (' + ', '.join(w[w < 5e-5].index) + ') หมายถึงเมื่อเทียบกับตัวอื่นที่เลือก การเพิ่มสินทรัพย์นี้ไม่ช่วยให้พอร์ตที่แนะนำดีขึ้น')
-    table('ตารางสัดส่วนการลงทุน', t)
-    chart(ui.pie(w), 'Portfolio Allocation', '', '', 'สัดส่วนการลงทุนแต่ละสินทรัพย์ (สีประจำสินทรัพย์เหมือนหน้า Portfolio Comparison)', height=420)
+    c1, c2 = st.columns([3, 2])
+    with c1: table('ตารางสัดส่วนการลงทุน', t)
+    with c2: chart(ui.pie(w), 'Portfolio Allocation', '', '', 'สัดส่วนการลงทุนแต่ละสินทรัพย์ (สีประจำสินทรัพย์เหมือนหน้า Portfolio Comparison)', height=420)
     admin_evidence(S_)
     ui.expl([f'<b>การจัดสรร:</b> ระบบแนะนำสัดส่วนลงทุนตามสินทรัพย์ที่เลือก',
              f'<b>ผลตอบแทนคาดการณ์:</b> {f:.2%} ใน {h} เดือน (เป็นประมาณการ ไม่ใช่คำสัญญา)', '<b>ไม่รวม</b>ค่าธรรมเนียมซื้อขาย ค่าธรรมเนียมกองทุน และภาษี · ผลตอบแทนเป็นบาทโดยแปลงสินทรัพย์ USD ด้วยอัตราแลกเปลี่ยนย้อนหลังวันเดียวกัน'])
 
 def versus():
-    ui.page_head('Portfolio Comparison', 'เปรียบเทียบพอร์ตเดิมของคุณกับพอร์ตที่ระบบแนะนำ')
+    ui.page_head('Portfolio Comparison', 'เปรียบเทียบพอร์ตเดิมของคุณกับพอร์ตที่ระบบแนะนำ', TAG)
     res = st.session_state.get('res'); ss = st.session_state
     if not res or res.get('w') is None:
         ui.empty('ยังไม่มีพอร์ตใหม่ให้เปรียบเทียบ', 'กรุณาวิเคราะห์พอร์ตในหน้า Portfolio Builder ก่อน ', 'briefcase-business'); return
@@ -284,11 +313,13 @@ def versus():
     if amt: cards([dict(name='ผลต่างกำไรคาดการณ์ (พอร์ตใหม่ − เดิม)', icon='banknote', value=f'{amt*t.loc[f"ผลตอบแทนคาดการณ์ {h} เดือน (%)","ผลต่าง"]/100:,.0f}', unit='บาท')])
     p = ui.pal(); cm = [p['GRAY'], p['EMERALD']]
     for title, keys in [('Return Comparison', [i for i in t.index if i.startswith('ผลตอบแทน')]), ('Risk Comparison', low + ['ขาดทุนสูงสุดจากจุดสูงสุด (%)'])]:
-        chart(px.bar(t.loc[keys, ['พอร์ตเดิม', 'พอร์ตใหม่']], barmode='group', color_discrete_sequence=cm), title, 'ตัวชี้วัด', 'ค่า (%)', 'เปรียบเทียบสองพอร์ตด้วยตัวชี้วัดเดียวกัน')
+        chart(px.bar(t.loc[keys, ['พอร์ตเดิม', 'พอร์ตใหม่']], barmode='group', color_discrete_sequence=cm), title, 'ตัวชี้วัด', 'ค่า (%)', 'เปรียบเทียบสองพอร์ตด้วยตัวชี้วัดเดียวกัน', height=420)
     q = pd.DataFrame({'x': t.loc[vk, ['พอร์ตเดิม', 'พอร์ตใหม่']], 'y': t.loc['ผลตอบแทนคาดหวังต่อปี (%)', ['พอร์ตเดิม', 'พอร์ตใหม่']]}).astype(float)
-    chart(go.Figure(go.Scatter(x=q.x, y=q.y, mode='markers+text', text=q.index, textposition='top center', cliponaxis=False, marker=dict(size=13, color=cm), hovertemplate='<b>%{text}</b><br>Volatility: %{x:.2f}%<br>Expected return: %{y:.2f}%<extra></extra>')), 'Risk-Return', 'ความผันผวน (%)', 'ผลตอบแทนคาดหวัง (%)', 'ใช้พิจารณา trade-off ระหว่างผลตอบแทนกับความเสี่ยง')
-    for title, x, y in [('การจัดสรร (น้ำหนัก %)', old * 100, w * 100), ('Risk Contribution (%)', ra, rb)]:
-        z = pd.DataFrame({'พอร์ตเดิม': x, 'พอร์ตใหม่': y}).fillna(0); chart(px.bar(z[z.abs().sum(axis=1) > 0], barmode='group', color_discrete_sequence=cm), title, 'สินทรัพย์', 'สัดส่วน (%)', 'เปรียบเทียบการกระจายการลงทุนและความเสี่ยง')
+    c1, c2 = st.columns(2)
+    with c1: chart(go.Figure(go.Scatter(x=q.x, y=q.y, mode='markers+text', text=q.index, textposition='top center', cliponaxis=False, marker=dict(size=14, color=cm), hovertemplate='<b>%{text}</b><br>Volatility: %{x:.2f}%<br>Expected return: %{y:.2f}%<extra></extra>')), 'Risk-Return', 'ความผันผวน (%)', 'ผลตอบแทนคาดหวัง (%)', 'ใช้พิจารณา trade-off ระหว่างผลตอบแทนกับความเสี่ยง', height=400)
+    z0 = pd.DataFrame({'พอร์ตเดิม': old * 100, 'พอร์ตใหม่': w * 100}).fillna(0)
+    with c2: chart(px.bar(z0[z0.abs().sum(axis=1) > 0], barmode='group', color_discrete_sequence=cm), 'การจัดสรร (น้ำหนัก %)', 'สินทรัพย์', 'สัดส่วน (%)', 'เปรียบเทียบการกระจายการลงทุน', height=400)
+    z = pd.DataFrame({'พอร์ตเดิม': ra, 'พอร์ตใหม่': rb}).fillna(0); chart(px.bar(z[z.abs().sum(axis=1) > 0], barmode='group', color_discrete_sequence=cm), 'Risk Contribution (%)', 'สินทรัพย์', 'สัดส่วน (%)', 'เปรียบเทียบการกระจายความเสี่ยงของสองพอร์ต')
 
 pages = {'Overview': overview, 'Stock Analysis': single, 'Stock Comparison': compare, 'Portfolio Builder': build, 'Portfolio Comparison': versus}
 page = ui.top_nav()
