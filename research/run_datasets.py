@@ -33,7 +33,7 @@ if str(ROOT) not in sys.path:
 
 from src.analysis import RF, metrics  # noqa: E402
 from src.data import END_DATE, START_DATE, load  # noqa: E402
-from src.portfolio import weights  # noqa: E402
+from src.portfolio import CRITERIA, weights  # noqa: E402
 
 DATASET_A = [
     "MSFT", "AAPL", "NVDA", "GOOGL", "AMZN", "META", "TSM", "AVGO",
@@ -61,6 +61,7 @@ MODEL_COLORS = {
 
 WINDOW_A = 60  # 5 years train / 5 years test (60/60) for 14-asset Dataset A
 WINDOW_B = 36  # 3 years train / ~2.4 years test (36/29) for 5-asset Dataset B
+HOLDOUT_MONTHS_A = 24  # Final 24 months (2024-12-31..2026-11-30) independent holdout for Dataset A
 REBALANCE = 3
 COST_BPS = 0.0
 OUT_DIR = ROOT / "reports" / "models"
@@ -291,10 +292,182 @@ def write_summary_readme(res_a: dict, res_b: dict) -> None:
     (OUT_DIR / "README.md").write_text(md, encoding="utf-8")
 
 
+def _es_monthly(r: pd.Series) -> float:
+    return float(-r[r <= r.quantile(0.05)].mean())
+
+
+def run_dataset_a_holdout(symbols: list[str], window: int, holdout_months: int) -> dict:
+    """Two-stage unbiased evaluation for Dataset A:
+    1) Selection (walk-forward validation): score & pick winner using ONLY months before holdout.
+    2) Independent Holdout (last 24 months): evaluate the pre-selected winner vs all models & 1/N.
+    """
+    folder = OUT_DIR / "dataset_a" / "holdout"
+    folder.mkdir(parents=True, exist_ok=True)
+
+    R = monthly_with_base(symbols)
+    split_idx = len(R) - holdout_months
+    R_val_full = R.iloc[:split_idx]
+
+    # Stage 1: walk-forward on validation period only (2021-12-31 .. 2024-11-30 = 36m)
+    D_val, W_val, _, _ = run_walk_forward(R_val_full, symbols, window)
+    rows = []
+    for m in D_val.columns:
+        r = D_val[m]
+        x = metrics(r, 12, RF)
+        W = W_val[m]
+        half = len(r) // 2
+        rows.append({
+            "model": m,
+            "annual_return": float(x["annual_return"]),
+            "annual_vol": float(x["annual_vol"]),
+            "sharpe": float(x["sharpe"]),
+            "max_drawdown": float(x["max_drawdown"]),
+            "es_h": _es_monthly(r),
+            "turnover": float(W.diff().abs().sum(axis=1).iloc[1:].mean()) if len(W) > 1 else 0.0,
+            "sharpe_worst_half": float(min(metrics(r[:half], 12, RF)["sharpe"], metrics(r[half:], 12, RF)["sharpe"])),
+            "val_months": len(r),
+        })
+    T_val = pd.DataFrame(rows).set_index("model")
+    cands = [m for m in MODELS if m != "equal_weight" and m in T_val.index]
+    C = T_val.loc[cands].copy()
+    C["score"] = sum(w * C[k].astype(float).rank(ascending=up) for k, (w, up) in CRITERIA.items())
+    C = C.sort_values("score", ascending=False)
+    ok = C[C["sharpe"] > 0]
+    selected = str(ok["score"].idxmax()) if not ok.empty else str(C["score"].idxmax())
+
+    # Save Stage 1 validation scores (include equal_weight for reference)
+    val_out = T_val.copy()
+    val_out["selection_score"] = C["score"]
+    val_out.sort_values("selection_score", ascending=False, na_position="last").to_csv(
+        folder / "selection_validation_scores.csv", encoding="utf-8-sig"
+    )
+
+    # Stage 2: walk-forward on the final 24 holdout months (never touched during selection!)
+    holdout_ret: dict[str, pd.Series] = {}
+    holdout_rows: list[dict] = []
+    for m in MODELS:
+        out = []
+        W = {}
+        held = np.zeros(len(symbols))
+        for k, t in enumerate(range(split_idx, len(R))):
+            cost = 0.0
+            if k % REBALANCE == 0:
+                w = weights(R.iloc[t - window:t], m, rf=RF)
+                cost = float(np.abs(w - held).sum() * COST_BPS / 1e4)
+                held = w
+                W[R.index[t]] = w
+            x = R.iloc[t].values
+            p = float(held @ x)
+            out.append((1.0 - cost) * (1.0 + p) - 1.0)
+            held = held * (1.0 + x) / (1.0 + p)
+        s_ret = pd.Series(out, index=R.index[split_idx:], name=m)
+        df_w = pd.DataFrame(W, index=symbols).T
+        holdout_ret[m] = s_ret
+        mt = metrics(s_ret, 12, RF)
+        avg_to = float(df_w.diff().abs().sum(axis=1).iloc[1:].mean()) if len(df_w) > 1 else 0.0
+        holdout_rows.append({
+            "model": m,
+            "is_selected": (m == selected),
+            "holdout_months": len(s_ret),
+            "annual_return_pct": float(mt["annual_return"]) * 100.0,
+            "annual_vol_pct": float(mt["annual_vol"]) * 100.0,
+            "sharpe": float(mt["sharpe"]),
+            "max_drawdown_pct": float(mt["max_drawdown"]) * 100.0,
+            "cumulative_pct": float(mt["cumulative"]) * 100.0,
+            "avg_turnover_pct": avg_to * 100.0,
+        })
+
+    D_hold = pd.DataFrame(holdout_ret)
+    M_hold = pd.DataFrame(holdout_rows).set_index("model")
+    eq_hold = (1.0 + D_hold).cumprod()
+    dd_hold = eq_hold / np.maximum(eq_hold.cummax(), 1.0) - 1.0
+
+    D_hold.to_csv(folder / "holdout_monthly_returns.csv", encoding="utf-8-sig")
+    eq_hold.to_csv(folder / "holdout_equity_curve.csv", encoding="utf-8-sig")
+    dd_hold.to_csv(folder / "holdout_drawdown.csv", encoding="utf-8-sig")
+    M_hold.to_csv(folder / "holdout_metrics.csv", encoding="utf-8-sig")
+
+    fig, ax = plt.subplots(figsize=(10, 5.5))
+    for m in D_hold.columns:
+        lw = 2.6 if m == selected else 1.4
+        ls = "-" if m != "equal_weight" else "--"
+        lbl = f"{MODEL_LABELS[m]} [SELECTED]" if m == selected else MODEL_LABELS[m]
+        ax.plot(eq_hold.index, (eq_hold[m] - 1.0) * 100.0, label=lbl, color=MODEL_COLORS[m], linewidth=lw, linestyle=ls)
+    ax.axhline(0, color="#111827", linewidth=0.7, linestyle=":")
+    ax.set_title(
+        f"Dataset A — Independent 24-Month Holdout ({D_hold.index[0].date()} to {D_hold.index[-1].date()})\n"
+        f"Model Selected on Prior Validation ({D_val.index[0].date()} to {D_val.index[-1].date()}): {selected}"
+    )
+    ax.set_ylabel("Cumulative Return (%)")
+    ax.set_xlabel("Date")
+    ax.legend(frameon=True, fontsize=8)
+    plt.savefig(folder / "holdout_cumulative_return.png")
+    plt.close(fig)
+
+    # Holdout Drawdown chart
+    fig, ax = plt.subplots(figsize=(10, 5))
+    for m in D_hold.columns:
+        lw = 2.6 if m == selected else 1.4
+        ls = "-" if m != "equal_weight" else "--"
+        lbl = f"{MODEL_LABELS[m]} [SELECTED]" if m == selected else MODEL_LABELS[m]
+        ax.plot(dd_hold.index, dd_hold[m] * 100.0, label=lbl, color=MODEL_COLORS[m], linewidth=lw, linestyle=ls)
+    ax.set_title(
+        f"Dataset A — Independent 24-Month Holdout Drawdown (%)\n"
+        f"{D_hold.index[0].date()} to {D_hold.index[-1].date()} ({len(D_hold)} months)"
+    )
+    ax.set_ylabel("Drawdown (%)")
+    ax.set_xlabel("Date")
+    ax.legend(frameon=True, fontsize=8)
+    plt.savefig(folder / "holdout_drawdown.png")
+    plt.close(fig)
+
+    # Holdout Metrics Comparison (2x2 bars)
+    fig, axes = plt.subplots(2, 2, figsize=(11, 7.5))
+    panels = [
+        ("annual_return_pct", "Annualized Return (%)", axes[0, 0]),
+        ("annual_vol_pct", "Annualized Volatility (%)", axes[0, 1]),
+        ("sharpe", "Sharpe Ratio (Rf = 2%)", axes[1, 0]),
+        ("max_drawdown_pct", "Max Drawdown (%)", axes[1, 1]),
+    ]
+    for col, ylabel, ax in panels:
+        vals = M_hold[col]
+        labels = [
+            f"{MODEL_LABELS.get(i, i).replace(' (Max Sharpe)', '').replace(' (ERC)', '')}" + ("\n[SELECTED]" if i == selected else "")
+            for i in vals.index
+        ]
+        colors = [MODEL_COLORS[i] for i in vals.index]
+        bars = ax.bar(labels, vals.values, color=colors)
+        ax.set_title(ylabel)
+        ax.tick_params(axis="x", rotation=15, labelsize=8)
+        ax.axhline(0, color="#111827", linewidth=0.7)
+        for b, v in zip(bars, vals.values):
+            va = "bottom" if v >= 0 else "top"
+            ax.text(b.get_x() + b.get_width() / 2, v, f"{v:.3f}", ha="center", va=va, fontsize=7.5)
+    fig.suptitle(
+        f"Dataset A — Independent 24-Month Holdout Metrics\n"
+        f"({D_hold.index[0].date()} to {D_hold.index[-1].date()} | Selected on prior validation: {selected})",
+        fontsize=11.5,
+        y=1.02,
+    )
+    plt.tight_layout()
+    plt.savefig(folder / "holdout_metrics_comparison.png")
+    plt.close(fig)
+
+    return dict(
+        val_period=(str(D_val.index[0].date()), str(D_val.index[-1].date())),
+        val_months=len(D_val),
+        holdout_period=(str(D_hold.index[0].date()), str(D_hold.index[-1].date())),
+        holdout_months=len(D_hold),
+        selected=selected,
+        val_scores=val_out,
+        holdout_metrics=M_hold,
+    )
+
+
 def main() -> None:
     res_a = run_dataset("dataset_a", "Dataset A — Core Assets (14 Assets)", DATASET_A, WINDOW_A)
     res_b = run_dataset("dataset_b", "Dataset B — CMU PVD / KTAM Funds (5 Assets)", DATASET_B, WINDOW_B)
-    write_summary_readme(res_a, res_b)
+    hold_a = run_dataset_a_holdout(DATASET_A, WINDOW_A, HOLDOUT_MONTHS_A)
 
     for r in (res_a, res_b):
         print(f"\n=== {r['title']} ===")
@@ -303,6 +476,12 @@ def main() -> None:
         if r["errors"]:
             print("Errors:", r["errors"])
         print(r["metrics"][["annual_return_pct", "annual_vol_pct", "sharpe", "max_drawdown_pct", "avg_turnover_pct"]].round(3).to_string())
+
+    print(f"\n=== Dataset A — Independent Holdout (24m) ===")
+    print(f"Validation: {hold_a['val_period'][0]} -> {hold_a['val_period'][1]} ({hold_a['val_months']}m) | Selected: {hold_a['selected']}")
+    print(hold_a["val_scores"][["sharpe", "max_drawdown", "turnover", "selection_score"]].round(3).to_string())
+    print(f"\nHoldout: {hold_a['holdout_period'][0]} -> {hold_a['holdout_period'][1]} ({hold_a['holdout_months']}m)")
+    print(hold_a["holdout_metrics"][["is_selected", "annual_return_pct", "annual_vol_pct", "sharpe", "max_drawdown_pct", "avg_turnover_pct"]].round(3).to_string())
 
 
 if __name__ == "__main__":
