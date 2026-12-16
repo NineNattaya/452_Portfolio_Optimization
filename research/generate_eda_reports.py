@@ -90,9 +90,10 @@ def resample_returns(px_thb: dict[str, pd.Series], rule: str) -> tuple[pd.DataFr
     Prepending the base row ensures the first period (e.g. 2016-12-01 -> 2016-12-31 for
     monthly = 120 months, or 2016-12-01 -> 2017-02-28 for quarterly = 40 quarters) is kept.
     """
-    offset = pd.offsets.MonthEnd(0) if rule == "ME" else pd.offsets.QuarterEnd(0, startingMonth=11)
     min_last = min(x.index[-1] for x in px_thb.values())
-    p_end = min_last + offset if min_last.is_month_end else min_last - offset
+    offset_back = pd.offsets.MonthEnd(1) if rule == "ME" else pd.offsets.QuarterEnd(1, startingMonth=11)
+    is_end = min_last.is_month_end if rule == "ME" else (min_last.is_month_end and min_last.month in (2, 5, 8, 11))
+    p_end = min_last if is_end else (min_last - offset_back)
 
     px_period = pd.DataFrame({s: px_thb[s].resample(rule).last() for s in px_thb}).loc[START_DATE:p_end]
 
