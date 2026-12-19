@@ -1,6 +1,6 @@
 """UI layer only: ธีม Dark/Light, CSS, ไอคอน Lucide, การ์ดเลือกสินทรัพย์, ตาราง, helper ของ Plotly
 ไม่มีการคำนวณทางการเงินในไฟล์นี้ — ตัวเลขทั้งหมดมาจาก src.data / src.analysis / src.portfolio"""
-import json, html, pathlib, streamlit as st, plotly.graph_objects as go, plotly.io as pio
+import json, html, pathlib, numpy as np, streamlit as st, plotly.graph_objects as go, plotly.io as pio
 from urllib.parse import quote
 from . import assets as AS
 
@@ -13,12 +13,26 @@ CFG = {
     'displaylogo': False,
     'responsive': True,
     'scrollZoom': True,
-    'displayModeBar': False,
+    'displayModeBar': True,
+    'modeBarButtonsToRemove': ['zoom2d', 'select2d', 'lasso2d', 'pan2d', 'autoScale2d'],
+    'modeBarButtonsToAdd': ['zoomIn2d', 'zoomOut2d', 'resetScale2d'],
+    'doubleClick': 'reset+autosize',
 }
 ICONS = json.loads((pathlib.Path(__file__).parent / 'icons.json').read_text())
-ICONS.update({'chev-l': '<path d="m13 6-6 6 6 6"/><path d="m19 6-6 6 6 6"/>', 'chev-r': '<path d="m11 6 6 6-6 6"/><path d="m5 6 6 6-6 6"/>'}); ICONS.update({k: v for k, v in {'layout-dashboard': '<rect x="3" y="3" width="8" height="10" rx="2.6" fill="currentColor" fill-opacity=".22"/><rect x="13" y="3" width="8" height="6" rx="2.6"/><rect x="13" y="11" width="8" height="10" rx="2.6" fill="currentColor" fill-opacity=".22"/><rect x="3" y="15" width="8" height="6" rx="2.6"/>', 'chart-no-axes-combined': '<rect x="3.5" y="12" width="4.6" height="8.5" rx="2.2" fill="currentColor" fill-opacity=".22"/><rect x="9.7" y="7" width="4.6" height="13.5" rx="2.2"/><rect x="15.9" y="3.5" width="4.6" height="17" rx="2.2" fill="currentColor" fill-opacity=".22"/>', 'arrow-left-right': '<path d="M4 8h13"/><path d="M14 4.5 17.5 8 14 11.5"/><path d="M20 16H7"/><path d="m10 12.5-3.5 3.5 3.5 3.5"/>', 'briefcase-business': '<rect x="3" y="7.5" width="18" height="13" rx="4.2" fill="currentColor" fill-opacity=".22"/><path d="M8.5 7.5V6A2.5 2.5 0 0 1 11 3.5h2A2.5 2.5 0 0 1 15.5 6v1.5"/><path d="M3.3 13h17.4"/><circle cx="12" cy="13" r="1.4" fill="currentColor"/>', 'scale': '<path d="M12 4v16"/><path d="M7.5 20h9"/><path d="M5 7.5h14"/><path d="M5 7.5 2.8 13.5a3 3 0 0 0 4.4 0z" fill="currentColor" fill-opacity=".22"/><path d="M19 7.5l-2.2 6a3 3 0 0 0 4.4 0z" fill="currentColor" fill-opacity=".22"/>', 'coin': '<circle cx="12" cy="12" r="9" fill="currentColor" fill-opacity=".22"/><path d="m12 7.2 1.5 3 3.3.5-2.4 2.3.6 3.3-3-1.6-3 1.6.6-3.3-2.4-2.3 3.3-.5z" fill="currentColor"/>', 'trending-up': '<path d="M3.5 17 9.5 11l4 4 7-8"/><path d="M15 7h5.5v5.5"/>', 'trending-down': '<path d="M3.5 7 9.5 13l4-4 7 8"/><path d="M15 17h5.5v-5.5"/>', 'activity': '<path d="M3 12h4l2.5-6.5 4 13 2.5-6.5H21"/>', 'waves': '<path d="M3 9c2-2.2 4-2.2 6 0s4 2.2 6 0 4-2.2 6 0"/><path d="M3 15c2-2.2 4-2.2 6 0s4 2.2 6 0 4-2.2 6 0"/>', 'banknote': '<ellipse cx="12" cy="6.5" rx="8" ry="3.5" fill="currentColor" fill-opacity=".22"/><path d="M4 6.5v5c0 1.9 3.6 3.5 8 3.5s8-1.6 8-3.5v-5"/><path d="M4 11.5v5c0 1.9 3.6 3.5 8 3.5s8-1.6 8-3.5v-5"/>', 'percent': '<circle cx="7.5" cy="7.5" r="2.7" fill="currentColor" fill-opacity=".22"/><circle cx="16.5" cy="16.5" r="2.7" fill="currentColor" fill-opacity=".22"/><path d="M19 5 5 19"/>', 'target': '<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5" fill="currentColor" fill-opacity=".22"/><circle cx="12" cy="12" r="1.2" fill="currentColor"/>', 'calendar-range': '<rect x="3.5" y="5" width="17" height="15.5" rx="4.2" fill="currentColor" fill-opacity=".22"/><path d="M8 3v4M16 3v4M3.5 10.5h17"/>', 'zoom-in': '<circle cx="12" cy="12" r="9"/><path d="M12 8v8M8 12h8"/>', 'zoom-out': '<circle cx="12" cy="12" r="9"/><path d="M8 12h8"/>', 'zoom-reset': '<path d="M3.5 11 12 4l8.5 7"/><path d="M5.5 10v8.5a1.5 1.5 0 0 0 1.5 1.5h10a1.5 1.5 0 0 0 1.5-1.5V10" fill="currentColor" fill-opacity=".22"/>'}.items()})
+ICONS.update({'chev-l': '<path d="m13 6-6 6 6 6"/><path d="m19 6-6 6 6 6"/>', 'chev-r': '<path d="m11 6 6 6-6 6"/><path d="m5 6 6 6-6 6"/>'}); ICONS.update({k: v for k, v in {'layout-dashboard': '<rect x="3" y="3" width="8" height="10" rx="2.6" fill="currentColor" fill-opacity=".22"/><rect x="13" y="3" width="8" height="6" rx="2.6"/><rect x="13" y="11" width="8" height="10" rx="2.6" fill="currentColor" fill-opacity=".22"/><rect x="3" y="15" width="8" height="6" rx="2.6"/>', 'chart-no-axes-combined': '<rect x="3.5" y="12" width="4.6" height="8.5" rx="2.2" fill="currentColor" fill-opacity=".22"/><rect x="9.7" y="7" width="4.6" height="13.5" rx="2.2"/><rect x="15.9" y="3.5" width="4.6" height="17" rx="2.2" fill="currentColor" fill-opacity=".22"/>', 'arrow-left-right': '<path d="M4 8h13"/><path d="M14 4.5 17.5 8 14 11.5"/><path d="M20 16H7"/><path d="m10 12.5-3.5 3.5 3.5 3.5"/>', 'briefcase-business': '<rect x="3" y="7.5" width="18" height="13" rx="4.2" fill="currentColor" fill-opacity=".22"/><path d="M8.5 7.5V6A2.5 2.5 0 0 1 11 3.5h2A2.5 2.5 0 0 1 15.5 6v1.5"/><path d="M3.3 13h17.4"/><circle cx="12" cy="13" r="1.4" fill="currentColor"/>', 'scale': '<path d="M12 4v16"/><path d="M7.5 20h9"/><path d="M5 7.5h14"/><path d="M5 7.5 2.8 13.5a3 3 0 0 0 4.4 0z" fill="currentColor" fill-opacity=".22"/><path d="M19 7.5l-2.2 6a3 3 0 0 0 4.4 0z" fill="currentColor" fill-opacity=".22"/>', 'coin': '<circle cx="12" cy="12" r="9" fill="currentColor" fill-opacity=".22"/><path d="m12 7.2 1.5 3 3.3.5-2.4 2.3.6 3.3-3-1.6-3 1.6.6-3.3-2.4-2.3 3.3-.5z" fill="currentColor"/>', 'trending-up': '<path d="M3.5 17 9.5 11l4 4 7-8"/><path d="M15 7h5.5v5.5"/>', 'trending-down': '<path d="M3.5 7 9.5 13l4-4 7 8"/><path d="M15 17h5.5v-5.5"/>', 'activity': '<path d="M3 12h4l2.5-6.5 4 13 2.5-6.5H21"/>', 'waves': '<path d="M3 9c2-2.2 4-2.2 6 0s4 2.2 6 0 4 2.2 6 0"/><path d="M3 15c2-2.2 4-2.2 6 0s4 2.2 6 0 4 2.2 6 0"/>', 'banknote': '<ellipse cx="12" cy="6.5" rx="8" ry="3.5" fill="currentColor" fill-opacity=".22"/><path d="M4 6.5v5c0 1.9 3.6 3.5 8 3.5s8-1.6 8-3.5v-5"/><path d="M4 11.5v5c0 1.9 3.6 3.5 8 3.5s8-1.6 8-3.5v-5"/>', 'percent': '<circle cx="7.5" cy="7.5" r="2.7" fill="currentColor" fill-opacity=".22"/><circle cx="16.5" cy="16.5" r="2.7" fill="currentColor" fill-opacity=".22"/><path d="M19 5 5 19"/>', 'target': '<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5" fill="currentColor" fill-opacity=".22"/><circle cx="12" cy="12" r="1.2" fill="currentColor"/>', 'calendar-range': '<rect x="3.5" y="5" width="17" height="15.5" rx="4.2" fill="currentColor" fill-opacity=".22"/><path d="M8 3v4M16 3v4M3.5 10.5h17"/>', 'zoom-in': '<circle cx="12" cy="12" r="9"/><path d="M12 8v8M8 12h8"/>', 'zoom-out': '<circle cx="12" cy="12" r="9"/><path d="M8 12h8"/>', 'zoom-reset': '<path d="M3.5 11 12 4l8.5 7"/><path d="M5.5 10v8.5a1.5 1.5 0 0 0 1.5 1.5h10a1.5 1.5 0 0 0 1.5-1.5V10"/>', 'image-down': '<rect x="3.5" y="4.5" width="17" height="14" rx="3"/><circle cx="9" cy="9" r="1.5"/><path d="m5 16 4-4 3 3 2-2 2 2"/><path d="M12 9v9m-3-3 3 3 3-3"/>', 'maximize': '<path d="M8 3H5a2 2 0 0 0-2 2v3m13-5h3a2 2 0 0 1 2 2v3M3 16v3a2 2 0 0 0 2 2h3m8 0h3a2 2 0 0 0 2-2v-3"/>', 'minimize': '<path d="M8 3v5H3m13-5v5h5M3 16h5v5m13-5h-5v5"/>'}.items()})
 NAV = [('Overview', 'layout-dashboard'), ('Stock Analysis', 'chart-no-axes-combined'), ('Stock Comparison', 'arrow-left-right'),
        ('Portfolio Builder', 'briefcase-business'), ('Portfolio Comparison', 'scale')]
+
+ICONS.update({
+    'folder-save': '<path d="M3.5 7.5A2.5 2.5 0 0 1 6 5h4l2 2h6a2.5 2.5 0 0 1 2.5 2.5v8A2.5 2.5 0 0 1 18 20H6a2.5 2.5 0 0 1-2.5-2.5z"/><path d="M12 10.5v6m-2.5-2.5L12 16.5l2.5-2.5"/>',
+    'zoom-plus': '<circle cx="10.8" cy="10.8" r="7.3"/><path d="M16.2 16.2 21 21M10.8 7.8v6m-3-3h6"/>',
+    'zoom-minus': '<circle cx="10.8" cy="10.8" r="7.3"/><path d="M16.2 16.2 21 21m-13.2-10h6"/>',
+    'center-lines': '<path d="M4 6h16M7 12h10M4 18h16"/>',
+    'status-info': '<circle cx="12" cy="12" r="9"/><path d="M12 11v5m0-8h.01"/>',
+    'status-success': '<circle cx="12" cy="12" r="9"/><path d="m8 12 2.5 2.5L16.5 9"/>',
+    'status-warning': '<path d="m10.3 4.8-8 13.5A1.8 1.8 0 0 0 3.8 21h16.4a1.8 1.8 0 0 0 1.5-2.7l-8-13.5a2 2 0 0 0-3.4 0Z"/><path d="M12 9v5m0 3h.01"/>',
+    'status-error': '<circle cx="12" cy="12" r="9"/><path d="m9 9 6 6m0-6-6 6"/>',
+})
 
 def theme(): return st.session_state.get('theme', 'light') if st.session_state.get('theme') in PAL else 'light'
 def pal(): return PAL[theme()]
@@ -30,6 +44,11 @@ def svg(name, size=18, sw=2):
 def _mask(name):
     shape = f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="black" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">{ICONS[name]}</svg>'
     return f'url("data:image/svg+xml;utf8,{quote(shape, safe="")}")'
+
+def _icon_image(name, color='#438BC4'):
+    shape = f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="{color}" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">{ICONS[name]}</svg>'
+    return f'url("data:image/svg+xml;utf8,{quote(shape, safe="")}")'
+
 # ---------- plotly: template แยกตามธีม (เปลี่ยนธีมแล้วข้อความ เส้นกริด tooltip เปลี่ยนตามทันที ไม่ต้อง reload) ----------
 def _tpl(p):
     ax = dict(gridcolor=p['GRID'], griddash='dot', zerolinecolor=p['GRID'], showline=False, tickfont=dict(color=p['MUTED'], size=11), title=dict(font=dict(color=p['MUTED'], size=12), standoff=10), automargin=True)
@@ -67,18 +86,18 @@ h1,h2,h3{letter-spacing:-.01em;color:@TEXT@!important}
 [data-testid=stSidebarCollapsedControl] button{background:linear-gradient(135deg,@SIDE1@,@SIDE2@)!important;border-radius:12px;width:38px;height:38px;box-shadow:0 6px 16px rgba(30,58,138,.3)}
 [data-testid=stSidebarCollapsedControl] *{color:#fff!important}
 [data-testid=stSidebar] [data-testid=stMarkdownContainer] p,[data-testid=stSidebar] label,[data-testid=stSidebar] label *,[data-testid=stSidebar] [data-testid=stWidgetLabel] *{color:#fff!important}
-.brand{display:flex;align-items:center;gap:12px;color:#fff;margin:0 0 1.3rem;white-space:nowrap;padding-right:46px}
+.brand{display:flex;align-items:center;gap:8px;color:#fff;margin:0 0 1.3rem;white-space:nowrap;padding-right:38px}
 [data-testid=stSidebarUserContent]{position:relative}
-[data-testid=stLayoutWrapper]:has(>.st-key-side_toggle){position:absolute!important;top:.15rem;right:-1.5rem;left:auto;width:38px!important;height:38px;z-index:6}
-.st-key-side_toggle{width:38px!important;height:38px;display:flex;justify-content:center;align-items:center}
+[data-testid=stLayoutWrapper]:has(>.st-key-side_toggle){position:absolute!important;top:.55rem;right:.55rem;left:auto;width:30px!important;height:30px;z-index:6}
+.st-key-side_toggle{width:30px!important;height:30px;display:flex;justify-content:center;align-items:center}
 .st-key-side_toggle [data-testid=stButton]{width:auto}
-.st-key-side_toggle button{box-sizing:border-box;width:38px!important;min-width:38px;height:38px;min-height:38px;padding:0!important;border:0!important;border-radius:12px;background:rgba(255,255,255,.16)!important;color:#fff!important;display:flex;align-items:center;justify-content:center;outline:0!important;box-shadow:none!important}
+.st-key-side_toggle button{box-sizing:border-box;width:30px!important;min-width:30px;height:30px;min-height:30px;padding:0!important;border:0!important;border-radius:10px;background:rgba(255,255,255,.16)!important;color:#fff!important;display:flex;align-items:center;justify-content:center;outline:0!important;box-shadow:none!important}
 .st-key-side_toggle button:focus,.st-key-side_toggle button:focus-visible{outline:0!important;box-shadow:none!important}
 .st-key-side_toggle button:hover{background:rgba(255,255,255,.28)!important}
 .st-key-side_toggle button p,.st-key-side_toggle button [data-testid=stMarkdownContainer]{display:none!important}
 .st-key-side_toggle button::before{content:"";display:block;flex:none;width:19px;height:19px;margin:0;background-color:currentColor;-webkit-mask:center/contain no-repeat;mask:center/contain no-repeat;-webkit-mask-image:@TGICON@;mask-image:@TGICON@}
-.brand .logo{display:inline-flex;flex:none;align-items:center;justify-content:center;width:42px;height:42px;border-radius:14px;background:linear-gradient(135deg,#F5B82E,#FDE68A);color:#1E3A8A;box-shadow:0 6px 16px rgba(0,0,0,.22)}
-.brand b{display:block;font-size:16.5px;letter-spacing:-.02em;color:#fff;line-height:1.15}.brand small{display:block;font-size:11.5px;color:rgba(255,255,255,.7);margin-top:2px}
+.brand .logo{display:inline-flex;flex:none;align-items:center;justify-content:center;width:38px;height:38px;border-radius:12px;background:linear-gradient(135deg,#F5B82E,#FDE68A);color:#1E3A8A;box-shadow:0 6px 16px rgba(0,0,0,.22)}
+.brand b{display:block;font-size:14px;letter-spacing:-.02em;color:#fff;line-height:1.15}.brand small{display:block;font-size:10.5px;color:rgba(255,255,255,.7);margin-top:2px}
 .navlbl{font-size:.68rem;letter-spacing:.14em;color:rgba(255,255,255,.6)!important;margin:.9rem 0 .5rem .5rem;font-weight:700}
 .st-key-navlinks{gap:6px!important}
 .st-key-navlinks [data-testid=stButton],.st-key-navlinks [data-testid=stButton] button{width:100%}
@@ -91,14 +110,36 @@ h1,h2,h3{letter-spacing:-.01em;color:@TEXT@!important}
 @NAV_ICONS@
 .st-key-theme_tg{margin:.2rem 0 0 .4rem}
 .st-key-theme_tg [data-baseweb=checkbox]>div:first-child{background:rgba(255,255,255,.3)!important}
-/* Plotly controls */
-.js-plotly-plot .modebar{display:flex!important;gap:2px;padding:3px 5px;border-radius:999px;background:@PANEL2@;border:1px solid @BORDER@;opacity:.85;transition:opacity .15s}
-.js-plotly-plot:hover .modebar,.js-plotly-plot .modebar:focus-within{opacity:1}
-.js-plotly-plot .modebar-btn{width:27px!important;height:27px!important;padding:5px!important;border-radius:50%!important;color:@MUTED@!important}
-.js-plotly-plot .modebar-btn:hover{background:@PANEL@!important;color:@EMERALD@!important}
-.js-plotly-plot .modebar-btn svg{display:none!important}
-.js-plotly-plot .modebar-btn::before{content:"";display:block;width:17px;height:17px;background-color:currentColor;-webkit-mask:center/contain no-repeat;mask:center/contain no-repeat}
-@MODEBAR@
+/* Use Plotly's native toolbar so each control directly invokes its chart action. */
+.js-plotly-plot .modebar{display:flex!important;align-items:center!important;gap:3px;padding:3px 4px;border:1px solid #D9EAF7;border-radius:12px;background:#F3F9FE;box-shadow:0 3px 10px rgba(89,151,204,.1);opacity:1!important;top:2px!important;right:8px!important;transform:none!important;z-index:20!important}
+.js-plotly-plot .modebar-group{display:flex!important;align-items:center!important;gap:2px;padding:0!important}
+.js-plotly-plot .modebar-btn{box-sizing:border-box!important;display:inline-flex!important;align-items:center!important;justify-content:center!important;vertical-align:middle!important;width:27px!important;height:27px!important;min-height:27px!important;margin:0!important;padding:5px!important;border-radius:8px!important;color:#438BC4!important;line-height:1!important}
+.js-plotly-plot .modebar-btn:hover{background:#D7ECFC!important;color:#2778B8!important}
+.js-plotly-plot .modebar-btn svg{display:block!important;flex:none!important;width:17px!important;height:17px!important;margin:auto!important}
+.js-plotly-plot .modebar-btn[data-title="Download plot as a PNG"] svg,
+.js-plotly-plot .modebar-btn[data-attr="zoom"][data-val="in"] svg,
+.js-plotly-plot .modebar-btn[data-attr="zoom"][data-val="out"] svg,
+.js-plotly-plot .modebar-btn[data-attr="zoom"][data-val="reset"] svg{opacity:0!important}
+.js-plotly-plot .modebar-btn[data-title="Download plot as a PNG"]{background:@TOOL_SAVE@ center/18px 18px no-repeat!important}
+.js-plotly-plot .modebar-btn[data-attr="zoom"][data-val="in"]{background:@TOOL_ZOOM_IN@ center/19px 19px no-repeat!important}
+.js-plotly-plot .modebar-btn[data-attr="zoom"][data-val="out"]{background:@TOOL_ZOOM_OUT@ center/19px 19px no-repeat!important}
+.js-plotly-plot .modebar-btn[data-attr="zoom"][data-val="reset"]{background:@TOOL_CENTER@ center/19px 19px no-repeat!important}
+/* Download notices follow the reference's wide, airy status-card layout. */
+.plotly-notifier{top:18px!important;right:18px!important;width:468px!important;max-width:calc(100vw - 36px)!important;font-family:@FONT@!important}
+.plotly-notifier .notifier-note{box-sizing:border-box!important;display:grid!important;grid-template-columns:48px minmax(0,1fr) 22px!important;align-items:center!important;column-gap:14px!important;width:468px!important;min-width:0!important;max-width:calc(100vw - 36px)!important;min-height:98px!important;padding:15px 16px!important;margin:0 0 14px!important;border:1px solid #E6EDF4!important;border-radius:18px!important;background:linear-gradient(100deg,#EAF8FF 0%,#FFFFFF 32%)!important;color:#171B22!important;box-shadow:0 9px 22px rgba(33,48,66,.12)!important;overflow-wrap:break-word!important;word-break:normal!important;hyphens:none!important;line-height:1.45!important}
+.plotly-notifier .notifier-note::before{content:"";grid-column:1;grid-row:1;width:48px;height:48px;border:1px solid #E8F0F6;border-radius:14px;background:#FFFFFF @TOAST_INFO@ center/22px 22px no-repeat;box-shadow:0 2px 6px rgba(35,58,79,.05)}
+.plotly-notifier .notifier-note.po-toast-success::before{background-image:@TOAST_SUCCESS@}
+.plotly-notifier .notifier-note.po-toast-error::before{background-image:@TOAST_ERROR@}
+.plotly-notifier .notifier-note.po-toast-warning::before{background-image:@TOAST_WARNING@}
+.plotly-notifier .notifier-note p{grid-column:2;grid-row:1;min-width:0;display:grid;gap:5px;margin:0!important;padding:0!important;color:#171B22!important}
+.plotly-notifier .po-toast-title{color:#171B22;font-size:16px;font-weight:650;line-height:1.3}
+.plotly-notifier .po-toast-detail{color:#687586;font-size:14px;line-height:1.4;overflow-wrap:anywhere}
+.plotly-notifier .notifier-close{grid-column:3;grid-row:1;align-self:start;justify-self:end;color:#9AA5B1!important;opacity:.85!important;padding:0!important;background:transparent!important;border:0!important;font-size:23px!important;line-height:22px!important}
+.plotly-notifier .notifier-close:hover{color:#465365!important}
+[data-testid=stPlotlyChart]:fullscreen{width:100vw!important;height:100vh!important;padding:24px!important;box-sizing:border-box;background:@PANEL@}
+[data-testid=stPlotlyChart]:fullscreen .js-plotly-plot,[data-testid=stPlotlyChart]:fullscreen .plot-container,[data-testid=stPlotlyChart]:fullscreen .svg-container{width:100%!important;height:100%!important}
+.js-plotly-plot .nsewdrag,.js-plotly-plot .draglayer,.js-plotly-plot .zoomlayer{cursor:grab!important}
+.js-plotly-plot .nsewdrag:active,.js-plotly-plot .draglayer:active,.js-plotly-plot .zoomlayer:active{cursor:grabbing!important}
 /* ===== การ์ดในแถวเดียวกันสูงเท่ากัน ===== */
 [data-testid=stHorizontalBlock]{align-items:stretch!important}
 [data-testid=stColumn]>[data-testid=stVerticalBlock]{height:100%}
@@ -267,8 +308,18 @@ section[data-testid=stSidebar]{box-sizing:border-box!important;width:84px!import
 .st-key-theme_tg{box-sizing:border-box;width:100%;margin:1rem 0 0;display:flex;justify-content:center}.st-key-theme_tg [data-testid=stMarkdownContainer]{display:none}
 ''' if mini else ''
     s = s.replace('@MINI@', mini_css).replace('@SBW@', '84' if mini else '272').replace('@TGICON@', _mask('chev-r' if mini else 'chev-l'))
-    mb = ''.join(f'.js-plotly-plot .modebar-btn[data-val={v}]::before{{-webkit-mask-image:{_mask(n)};mask-image:{_mask(n)}}}' for v, n in [('in', 'zoom-in'), ('out', 'zoom-out'), ('reset', 'zoom-reset'), ('autoscale', 'zoom-reset')])
-    s = s.replace('@MODEBAR@', mb).replace('@FONT@', FONT).replace('@SCHEME@', theme()).replace('@NAV_ICONS@', nav_icons)
+    for token, name, color in (
+        ('@TOOL_SAVE@', 'folder-save', '#438BC4'),
+        ('@TOOL_ZOOM_IN@', 'zoom-plus', '#438BC4'),
+        ('@TOOL_ZOOM_OUT@', 'zoom-minus', '#438BC4'),
+        ('@TOOL_CENTER@', 'center-lines', '#438BC4'),
+        ('@TOAST_INFO@', 'status-info', '#35A8D1'),
+        ('@TOAST_SUCCESS@', 'status-success', '#42B982'),
+        ('@TOAST_WARNING@', 'status-warning', '#E3AD46'),
+        ('@TOAST_ERROR@', 'status-error', '#E07171'),
+    ):
+        s = s.replace(token, _icon_image(name, color))
+    s = s.replace('@FONT@', FONT).replace('@SCHEME@', theme()).replace('@NAV_ICONS@', nav_icons)
     st.markdown('<style>@import url("https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=IBM+Plex+Sans+Thai:wght@400;500;600;700&display=swap");' + s + '</style>', unsafe_allow_html=True)
 
 def _persist():
@@ -315,6 +366,7 @@ def card():
     st.session_state['_n'] = st.session_state.get('_n', 0) + 1
     return st.container(key=f"card-{st.session_state['_n']}")
 def head(title, desc=''): st.markdown(f'<div class=ch>{title}</div>' + (f'<div class=cd>{desc}</div>' if desc else ''), unsafe_allow_html=True)
+
 def chips(syms, w=None):
     """ชิปโลโก้+ticker; ถ้าส่ง w จะแสดงสัดส่วนพร้อมสีเดียวกับกราฟวงกลม"""
     st.markdown('<div class=chips>' + ''.join(f'<span class=chip' + (f' style="border-left:4px solid {AS.color(s)}"' if w is not None else '') + f'>{AS.badge(s,26)}{html.escape(s)}' + (f' · {w.get(s, 0) / w.sum() * 100:.1f}%' if w is not None else '') + '</span>' for s in syms) + '</div>', unsafe_allow_html=True)
@@ -357,6 +409,41 @@ def rgba(c, a):
 def chart(f, title, x, y, desc, height=None, top=None, area=False, **kw):
     """กราฟในการ์ด; area=True เติมสีอ่อนใต้เส้น (เหมือนกราฟพื้นที่ในแดชบอร์ดตัวอย่าง)"""
     p = pal()
+    def numeric_bounds(axis_name, padding=0.06):
+        values = [np.asarray(getattr(trace, axis_name)) for trace in f.data
+                  if getattr(trace, axis_name, None) is not None]
+        values = [item.astype(float).ravel() for item in values if item.dtype.kind in 'iuf']
+        if not values:
+            return None
+        data = np.concatenate(values)
+        data = data[np.isfinite(data)]
+        if not data.size:
+            return None
+        low, high = float(data.min()), float(data.max())
+        margin = max((high - low) * padding, abs(low) * padding, abs(high) * padding, 1e-9)
+        if axis_name == 'y' and any(trace.type == 'bar' for trace in f.data):
+            low_bound = 0.0 if low >= 0 else low - margin
+            high_bound = 0.0 if high <= 0 else high + margin
+            return dict(minallowed=low_bound, maxallowed=high_bound)
+        return dict(minallowed=low - margin, maxallowed=high + margin)
+
+    def date_bounds():
+        values = [np.asarray(trace.x) for trace in f.data
+                  if getattr(trace, 'x', None) is not None]
+        values = [item for item in values if item.dtype.kind == 'M' and item.size]
+        if not values:
+            return None
+        dates = np.concatenate(values)
+        dates = dates[~np.isnat(dates)]
+        if not dates.size:
+            return None
+        return dict(
+            minallowed=np.datetime_as_string(dates.min(), unit='D'),
+            maxallowed=np.datetime_as_string(dates.max(), unit='D'),
+        )
+
+    x_bounds = date_bounds() or numeric_bounds('x')
+    y_bounds = numeric_bounds('y')
     f.update_layout(template=f'port_{theme()}', paper_bgcolor=p['PANEL'], plot_bgcolor=p['PANEL'], font=dict(family=FONT, color=p['TEXT']), dragmode='pan',
                     xaxis_title=x, yaxis_title=y, xaxis=dict(tickfont=dict(color=p['MUTED']), title=dict(font=dict(color=p['MUTED']))),
                     yaxis=dict(tickfont=dict(color=p['MUTED']), title=dict(font=dict(color=p['MUTED']))), title=None, legend_title_text='',
@@ -367,11 +454,58 @@ def chart(f, title, x, y, desc, height=None, top=None, area=False, **kw):
     if area:
         for t in f.data:
             if t.type == 'scatter' and getattr(t.line, 'color', None) and str(t.line.color).startswith('#'): t.update(fill='tozeroy', fillcolor=rgba(t.line.color, .1))
-    f.update_layout(height=height or 340, modebar=dict(bgcolor='rgba(0,0,0,0)', color=p['MUTED'], activecolor=p['EMERALD']))
+    if x_bounds:
+        f.update_xaxes(autorangeoptions=x_bounds)
+    if y_bounds:
+        f.update_yaxes(autorangeoptions=y_bounds)
+    has_legend = (len(f.data) > 1) or any(t.type == 'pie' for t in f.data)
+    f.update_layout(height=height or 340, margin=dict(t=88 if has_legend else 48, l=8, r=8, b=8), modebar=dict(bgcolor='rgba(0,0,0,0)', color='#5596CC', activecolor='#2778B8'))
     with card():
         head(title, desc)
         if top: top()
-        return st.plotly_chart(f, width='stretch', theme=None, config=CFG, **kw)
+        result = st.plotly_chart(f, width='stretch', theme=None, config=CFG, **kw)
+        st.html('''<script>
+(() => {
+    const root = window.parent.document;
+    const decorateToast = (note) => {
+        if (note.dataset.poStyled === 'true') return;
+        const paragraph = note.querySelector('p');
+        if (!paragraph) return;
+        const message = paragraph.textContent.trim();
+        const success = /succeeded|success/i.test(message);
+        const failed = /failed|error/i.test(message);
+        const warning = /warning/i.test(message);
+        const title = success ? 'Success' : failed ? 'Error' : warning ? 'Warning' : 'Information';
+        const detail = success
+            ? (message.toLowerCase().includes('plot-image.png') ? 'Image download succeeded — plot-image.png' : 'Image download succeeded')
+            : failed ? 'Image download failed — please try again' : warning ? message : 'Preparing image — this may take a few seconds';
+        note.classList.add('po-toast-' + (success ? 'success' : failed ? 'error' : warning ? 'warning' : 'info'));
+        paragraph.className = 'po-toast-copy';
+        paragraph.replaceChildren();
+        const heading = root.createElement('span');
+        heading.className = 'po-toast-title';
+        heading.textContent = title;
+        const description = root.createElement('span');
+        description.className = 'po-toast-detail';
+        description.textContent = detail;
+        paragraph.append(heading, description);
+        const close = note.querySelector('.notifier-close');
+        if (close) {
+            close.setAttribute('aria-label', 'ปิดการแจ้งเตือน');
+            close.setAttribute('title', 'ปิด');
+        }
+        note.replaceChildren(paragraph, ...(close ? [close] : []));
+        note.dataset.poStyled = 'true';
+    };
+    const decorateExistingToasts = () => root.querySelectorAll('.plotly-notifier .notifier-note').forEach(decorateToast);
+    decorateExistingToasts();
+    if (!root.__poToastObserver) {
+        root.__poToastObserver = new MutationObserver(decorateExistingToasts);
+        root.__poToastObserver.observe(root.body, { childList: true, subtree: true });
+    }
+})();
+</script>''', unsafe_allow_javascript=True)
+        return result
 
 # ---------- asset picker (การ์ดสินทรัพย์พร้อมโลโก้ ใช้ร่วมทุกหน้า) ----------
 def asset_picker(key, syms, multi=True, lo=1, hi=None, default=None, info=None, label='เลือกสินทรัพย์'):

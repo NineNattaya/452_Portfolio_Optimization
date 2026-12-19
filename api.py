@@ -8,6 +8,8 @@ class Req(BaseModel):
     models:list[str]=P.ALL
     forecast_horizon:int=3
     investment_amount:float|None=None
+class FxReq(BaseModel):
+    selected_stocks:list[str]
 class BT(Req):
     window:int=Field(36,ge=24); cost_bps:float=Field(0,ge=0)
 def known(s):
@@ -25,10 +27,13 @@ def stock(s:str):
 def analysis(s:str): known(s); return A.stock_table().loc[s].to_dict()
 @app.get('/api/stocks/{s}/forecast')
 def fc(s:str,horizon:int=3): known(s); return run(lambda:A.forecast(s,horizon))
-@app.get('/api/portfolio/models')
-def models(): return P.ALL
+@app.post('/api/analysis/fx-impact')
+def fx_impact(r:FxReq):
+    return run(lambda:A.fx_impact(r.selected_stocks))
 @app.post('/api/portfolio/select-model')
 def select(r:Req): return run(lambda:{k:v for k,v in P.select_model(r.selected_stocks,r.forecast_horizon).items() if k!='curves'})
+@app.post('/api/portfolio/evaluate-holdout')
+def evaluate_holdout(r:Req): return run(lambda:P.evaluate_holdout(r.selected_stocks,r.forecast_horizon))
 @app.post('/api/portfolio/optimize')
 def opt(r:Req):
     # validate_request (5-8 ตัว, ไม่ซ้ำ, รู้จัก symbol, horizon, amount) ทำงานซ้ำฝั่ง server ทุกครั้ง ไม่พึ่ง UI

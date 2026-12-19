@@ -5,7 +5,11 @@ ui.begin()
 prices, Q = data.load(); syms = list(prices)
 TH = {'annual_return': 'ผลตอบแทนต่อปี (%)', 'cumulative': 'ผลตอบแทนสะสม (%)', 'annual_vol': 'ความผันผวนต่อปี (%)', 'sharpe': 'Sharpe (ผลตอบแทนส่วนเกินต่อความเสี่ยง)', 'max_drawdown': 'ขาดทุนสูงสุดจากจุดสูงสุด (%)', 'var95': 'VaR 95% ต่อวัน (%)', 'es95': 'Expected Shortfall 95% ต่อวัน (%)', 'mean': 'ผลตอบแทนเฉลี่ยรายวัน (%)', 'std': 'ความผันผวนรายวัน (%)', 'forecast_return': 'ผลตอบแทนคาดการณ์ 3 เดือน (%)', 'forecast_risk': 'ความเสี่ยงคาดการณ์ 3 เดือน (%)'}
 RET_UNIT = 'Annualised return (% p.a.)'; VOL_UNIT = 'Annualised volatility (% p.a.)'
-MODEL = {'markowitz': 'Markowitz (Max Sharpe)', 'black_litterman': 'Black-Litterman', 'risk_parity': 'Risk Parity', 'hrp': 'Hierarchical Risk Parity (HRP)', 'equal_weight': 'Equal Weight (1/N) — benchmark'}
+MODEL = {'markowitz': 'Markowitz (Max Sharpe) · legacy', 'black_litterman': 'Black-Litterman · legacy', 'risk_parity': 'Risk Parity · Ledoit–Wolf', 'hrp': 'HRP · single linkage', 'equal_weight': 'Equal Weight (1/N) — benchmark',
+         'markowitz_minvol':'Markowitz · minimum volatility',
+         'markowitz_robust':'Markowitz · shrinkage + 25% cap','black_litterman_robust':'Black–Litterman · damped view + 25% cap',
+         'black_litterman_shrink':'Black–Litterman · empirical view shrinkage + adaptive Ω',
+         'risk_parity_ewma':'Risk Parity · EWMA covariance','hrp_average':'HRP · average linkage'}
 def pct(d):
     d = d.copy()
     for c in d.columns:
@@ -126,6 +130,22 @@ def single():
     c1, c2 = st.columns(2)
     with c1: one(x.pct_change(252) * 100, 'Rolling Return 1 ปี', 'ผลตอบแทน 1 ปี (%)', 'ใช้ดูผลตอบแทนของการถือครองหนึ่งปีในแต่ละช่วง', s)
     with c2: one(r.rolling(63).std() * np.sqrt(252) * 100, 'Rolling Volatility 63 วัน', 'ความผันผวน (% ต่อปี)', 'ใช้ตรวจสอบการเปลี่ยนแปลงของระดับความเสี่ยง', s)
+    if s in data.fx_monthly().columns:
+        comparison=data.fx_comparison([s]); usd_r=comparison['usd'][s].dropna(); thb_r=comparison['thb'][s].dropna(); fx_r=comparison['fx'][s].dropna()
+        aligned=pd.concat([usd_r.rename('หุ้น USD'),thb_r.rename('หุ้นแปลงเป็น THB'),fx_r.rename('USD/THB')],axis=1).dropna()
+        cumulative=(1+aligned).cumprod().sub(1).mul(100)
+        ui.section('USD vs THB · FX Impact')
+        lines(cumulative,'ผลตอบแทนสะสม: USD เทียบ THB และ FX','ผลตอบแทนสะสม (%)','USD คือผลตอบแทนหุ้นในสกุลเดิม; THB รวมผลหุ้นกับค่าเงิน; FX แสดงการเปลี่ยนแปลงค่า USD/THB')
+        impact=A.fx_impact([s])['summary'][s]
+        fx_table=pd.DataFrame([{
+            'ผลตอบแทนต่อปี USD (%)':impact['usd_annual_return']*100,
+            'Volatility ต่อปี USD (%)':impact['usd_annual_vol']*100,
+            'ผลตอบแทนต่อปี THB (%)':impact['thb_annual_return']*100,
+            'Volatility ต่อปี THB (%)':impact['thb_annual_vol']*100,
+            'Volatility FX ต่อปี (%)':impact['fx_annual_vol']*100,
+            'ส่วนต่าง Volatility THB−USD (จุดเปอร์เซ็นต์)':impact['volatility_change_thb_minus_usd']*100,
+        }],index=[s]); fx_table.index.name='สินทรัพย์'
+        table('สรุปผลกระทบสกุลเงินจากข้อมูลรายเดือน',fx_table,'ผลตอบแทน THB เกิดจากการทบต้นร่วมของหุ้น USD และ USD/THB; ส่วนต่าง volatility ไม่ใช่ contribution ที่บวกแยกกันได้')
     g = px.histogram(r * 100, nbins=80); g.update_traces(marker_color=ui.pal()['BLUE'], hovertemplate='ผลตอบแทน %{x}%<br>จำนวน %{y} วัน<extra></extra>')
     chart(g, 'การกระจายผลตอบแทนรายวัน', 'ผลตอบแทนรายวัน (%)', 'จำนวนวัน', 'ใช้ดูความถี่ของผลตอบแทนแต่ละระดับ', height=340)
     m = data.monthly([s])[s].dropna(); d = m.index[-1] + pd.offsets.MonthEnd(h); fc = st.columns(2)

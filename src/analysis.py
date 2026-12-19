@@ -1,7 +1,7 @@
 import numpy as np, pandas as pd, functools
 from sklearn.linear_model import Ridge
 from sklearn.ensemble import RandomForestRegressor
-from .data import load, monthly
+from .data import load, monthly, fx_comparison
 RF=0.02  # สมมติฐาน risk-free ต่อปี
 def risk_level(annual_vol):
     """จัดระดับความผันผวนย้อนหลังต่อปีเพื่อสื่อสารความเสี่ยงรายสินทรัพย์"""
@@ -17,6 +17,28 @@ def metrics(r,ppy,rf=RF):
 def stock_table():
     px,q=load()
     return pd.DataFrame({s:metrics(x.pct_change(),q.n[s]/((x.index[-1]-x.index[0]).days/365.25)) for s,x in px.items()}).T
+def fx_impact(symbols):
+    """สรุปและคืนผลตอบแทน USD, THB และ FX ที่จับคู่กันสำหรับสินทรัพย์สหรัฐ."""
+    symbols=list(symbols)
+    series=fx_comparison(symbols)
+    summary={}
+    for symbol in symbols:
+        usd=series['usd'][symbol].dropna(); thb=series['thb'][symbol].dropna(); fx=series['fx'][symbol].dropna()
+        summary[symbol]={
+            'usd_annual_return':float(metrics(usd,12)['annual_return']),
+            'usd_annual_vol':float(metrics(usd,12)['annual_vol']),
+            'thb_annual_return':float(metrics(thb,12)['annual_return']),
+            'thb_annual_vol':float(metrics(thb,12)['annual_vol']),
+            'fx_annual_return':float(metrics(fx,12)['annual_return']),
+            'fx_annual_vol':float(metrics(fx,12)['annual_vol']),
+            'volatility_change_thb_minus_usd':float(metrics(thb,12)['annual_vol']-metrics(usd,12)['annual_vol']),
+            'months':int(min(len(usd),len(thb),len(fx))),
+        }
+    def pack(frame):
+        return {'dates':[str(i.date()) for i in frame.index],
+                'assets':{s:[None if pd.isna(v) else float(v) for v in frame[s].values] for s in frame.columns}}
+    return {'summary':summary,'monthly_returns':{'usd':pack(series['usd']),'thb':pack(series['thb']),'fx':pack(series['fx'])},
+            'note':'ความผันผวน THB รวมผลตอบแทนสินทรัพย์ USD และ FX; ส่วนต่าง volatility เป็นการเปรียบเทียบ ไม่ใช่การแยก contribution แบบบวกตรง ๆ'}
 def feats(r):
     return pd.DataFrame({'l1':r,'l2':r.shift(),'m3':r.rolling(3).mean(),'m12':r.rolling(12).mean(),'v6':r.rolling(6).std()})
 MODELS={'historical_mean':None,'rolling_mean':None,'ridge':lambda:Ridge(alpha=1),'random_forest':lambda:RandomForestRegressor(30,max_depth=3,min_samples_leaf=5,random_state=0)}

@@ -1,4 +1,7 @@
 # Model Selection Report
+
+> **Historical snapshot (legacy experiment):** This report predates the 15 bps cost standard and the robust/dynamic-universe runners. Its figures use the assumptions stated below (including no transaction costs); do not compare its scores directly with the current outputs in `reports/models/README.md`.
+
 พอร์ตที่ประเมินได้ 25/30 (ข้าม 5), สกุลเงินบาท, train 36 เดือน, rebalance 3 เดือน, Rf 2%, ไม่รวมค่าธรรมเนียม
 ## ค่ามัธยฐาน
 |model|annual_return|annual_vol|sharpe|sortino|max_drawdown|var95|es95|turnover|weight_std|sharpe_first_half|sharpe_second_half|

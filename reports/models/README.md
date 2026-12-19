@@ -1,181 +1,113 @@
-# คู่มือและผลการวิเคราะห์แบบจำลองจัดพอร์ต (Walk-forward Backtest)
+# Portfolio model research — fixed and dynamic universe
 
-เอกสารนี้อธิบายหลักการทำงาน สูตรคณิตศาสตร์ ตัวแปร ผลลัพธ์จริง วิธีอ่านกราฟ และการวิเคราะห์เชิงลึกของแบบจำลองจัดพอร์ตทั้ง **4 รูปแบบ + Benchmark (`1/N`)** โดยใช้โค้ดชุดเดียวกับหน้าเว็บ (`src/portfolio.py`) และข้อมูลกรอบ 10 ปี **`2016-12-01` ถึง `2026-12-01`** (`src/data.py`, แปลงเป็น THB ด้วย `data/raw/usdthb.csv`)
+ผลด้านล่างสร้างจากข้อมูลในเครื่อง (`2016-12-01` ถึง `2026-12-01`) และโมเดลใน `src/portfolio.py`.
 
----
+## กติกาที่ใช้
+- Walk-forward: ใช้ข้อมูลก่อนวันตัดสินใจเท่านั้น; rebalance ทุก 3 เดือน.
+- Long-only, transaction cost **15 bps ต่อมูลค่าซื้อขาย**, risk-free 2.0% ต่อปี.
+- Dynamic fund universe: เริ่มทดสอบเมื่อมีอย่างน้อย 2 สินทรัพย์และแต่ละตัวผ่านประวัติขั้นต่ำ **12 เดือน**; ช่วงฝึกขยายตามข้อมูลที่มีจนถึง 36 เดือน แล้วใช้ rolling 36 เดือน; ห้าม zero-fill.
+- เพดาน robust แบบ adaptive: ใช้ 25% เมื่อมีอย่างน้อย 4 สินทรัพย์; universe ที่เล็กกว่านั้นใช้ไม่เกิน 1.5 เท่าของ equal-weight.
+- Markowitz Max-Sharpe ใช้ MinVol fallback เฉพาะวันที่ไม่มีสินทรัพย์ใดมีผลตอบแทนคาดหวังเกิน Rf; วัน fallback บันทึกใน `dataset_b_dynamic/fallbacks.json`.
+- ผล holdout ในโฟลเดอร์ Dataset A เคยถูกเปิดตรวจแล้ว จึงเป็น **exploratory/reused holdout** ไม่ใช่ fresh confirmatory test.
 
-## 1. การแบ่งชุดข้อมูลและเงื่อนไขการทดสอบ
+## Fixed-universe runs
+ผลเหล่านี้คงจำนวนสินทรัพย์ตลอดช่วงทดสอบ และไม่ควรเอาไปเทียบผลตอบแทนสะสมกับ Dynamic Universe โดยตรง เพราะช่วงเวลาและ universe ต่างกัน.
 
-เราแบ่งการทดสอบออกเป็น **2 ชุดข้อมูล** เพราะระยะเวลาข้อมูลจริงของกองทุนไทย (มช./KTAM) สั้นกว่าหุ้น/ETF หลัก การแยกทดสอบทำให้ชุด 14 ตัวไม่ต้องถูกบีบช่วงเวลาให้สั้นลงตาม `KT_GEQ_A`
+## Dataset A — Core Assets (14 Assets) (`dataset_a/`)
+- **จำนวนสินทรัพย์:** 14 ตัว — `MSFT, AAPL, NVDA, GOOGL, AMZN, META, TSM, AVGO, JNJ, SHV, TLT, SCB_SP500, SCB_SET50, KT_GOLD`
+- **ช่วงข้อมูลร่วม:** `2016-12-31` → `2026-11-30` (120 เดือน)
+- **ช่วงทดสอบ:** `2021-12-31` → `2026-11-30` (60 เดือน; train 60 เดือน)
 
-| ชุดข้อมูล | จำนวนสินทรัพย์ | รายชื่อ | ช่วงข้อมูลร่วม | `train` | `test` (Out-of-Sample) |
-|---|---:|---|---|---|---|
-| **Dataset A** (`dataset_a/`) | **14 ตัว** | `MSFT`, `AAPL`, `NVDA`, `GOOGL`, `AMZN`, `META`, `TSM`, `AVGO`, `JNJ`, `SHV`, `TLT`, `SCB_SP500`, `SCB_SET50`, `KT_GOLD` | `2016-12-31` → `2026-11-30` (**120 เดือน**) | **60 เดือน** (5 ปี) | **60 เดือน** (`2021-12-31` → `2026-11-30`) |
-| **Dataset B** (`dataset_b/`) | **5 ตัว** | `KT_PIF_A`, `KT_BOND`, `PVDKTFIX_1Y3Y`, `PVDKTSS`, `KT_GEQ_A` | `2021-07-31` → `2026-11-30` (**65 เดือน**) | **36 เดือน** (3 ปี) | **29 เดือน** (`2024-07-31` → `2026-11-30`) |
+| model | annual_return_pct | annual_vol_pct | sharpe | sortino | max_drawdown_pct | cumulative_pct | avg_turnover_pct |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| markowitz | 17.131 | 15.857 | 0.955 | 1.707 | -24.419 | 120.473 | 27.495 |
+| markowitz_minvol | 5.555 | 5.414 | 0.658 | 1.395 | -5.038 | 31.039 | 11.285 |
+| black_litterman | 14.366 | 35.273 | 0.495 | 0.848 | -50.716 | 95.648 | 94.698 |
+| risk_parity | 10.400 | 8.650 | 0.960 | 1.761 | -14.463 | 63.999 | 9.252 |
+| hrp | 9.556 | 6.790 | 1.088 | 2.229 | -9.536 | 57.830 | 16.397 |
+| equal_weight | 16.554 | 15.923 | 0.920 | 1.639 | -24.410 | 115.101 | 5.000 |
+| markowitz_robust | 10.254 | 8.396 | 0.970 | 1.828 | -11.969 | 62.922 | 11.396 |
+| black_litterman_robust | 25.089 | 23.419 | 0.991 | 2.000 | -23.966 | 206.260 | 44.842 |
+| black_litterman_shrink | 17.972 | 16.158 | 0.985 | 1.825 | -22.491 | 128.506 | 12.011 |
+| risk_parity_ewma | 10.108 | 7.939 | 1.004 | 1.903 | -12.872 | 61.840 | 14.060 |
+| hrp_average | 8.495 | 7.067 | 0.909 | 1.720 | -11.731 | 50.328 | 17.701 |
 
-### เหตุผลที่เลือก `train / test` แบบนี้
-- **Dataset A (`60/60`):** ในงานวิจัย Portfolio Optimization (เช่น DeMiguel et al., 2009) นิยมใช้ rolling window 60–120 เดือนเพื่อให้ $T/N$ สูงพอ (`60/14 ≈ 4.3`) และยังเหลือช่วงทดสอบ 5 ปีที่ครอบคลุมทั้ง **ตลาดหมีปี 2022** และ **ตลาดขาขึ้น 2023–2026**
-- **Dataset B (`36/29`):** มี 5 สินทรัพย์ ทำให้ `36/5 = 7.2` (นิ่งมาก) และยังเหลือช่วงทดสอบ 29 เดือน (เกินขั้นต่ำ 24 เดือน)
+กราฟ: `cumulative_return.png`, `drawdown.png`, `latest_allocation.png`, `metrics_comparison.png`, `cumulative_return_small_multiples.png`, `drawdown_small_multiples.png`
 
-### เงื่อนไขร่วม (Walk-forward Backtest)
-- **ไม่มี Look-ahead Bias:** ณ เดือนปรับพอร์ต $t$ ใช้เฉพาะผลตอบแทนย้อนหลัง `R[t - window : t]` เท่านั้น
-- **Rebalance:** ปรับพอร์ตทุก **3 เดือน** (ตามขอบเขตวิจัยข้อ 6.1)
-- **Constraints:** Long-only ($0 \le w_i \le 1$, $\sum_{i=1}^{n} w_i = 1$)
-- **Transaction Cost:** `0 bps` (ไม่รวมค่าธรรมเนียมการสับเปลี่ยนกองทุนและภาษี)
-- **Risk-free Rate ($R_f$):** **`2.0%/ปี`** (ตาม `src/analysis.py`)
-
----
-
-## 2. ตัวแปรพื้นฐานที่ใช้ร่วมกัน
-
-| สัญลักษณ์ | ความหมาย | วิธีคำนวณในโค้ด (`src/portfolio.py`) |
-|---|---|---|
-| $n$ | จำนวนสินทรัพย์ในพอร์ต | Dataset A: `14`, Dataset B: `5` |
-| $R$ | เมทริกซ์ผลตอบแทนรายเดือนในหน้าต่าง `train` | ขนาด `window × n` (หน่วย THB) |
-| $\mu$ | เวกเตอร์ผลตอบแทนเฉลี่ยต่อปี | `R.mean().values * 12` |
-| $\Sigma$ (`S`) | เมทริกซ์ Covariance ต่อปี | `LedoitWolf().fit(R).covariance_ * 12` (ใช้ Shrinkage ลด noise และทำให้ $\Sigma$ เป็น Positive Definite) |
-| $w$ | เวกเตอร์น้ำหนักการลงทุน ($n \times 1$) | โดย $w_i \ge 0$ และ $\sum w_i = 1$ |
-| $\sigma_p$ | ความผันผวนของพอร์ตต่อปี | $\sqrt{w^T \Sigma w}$ |
-| $R_f$ | อัตราผลตอบแทนปลอดความเสี่ยงต่อปี | `0.02` (2%) |
-| $\delta$ | ค่าความกลัวความเสี่ยง (Risk Aversion) | `2.5` (ใช้ใน Black-Litterman) |
-| $\tau$ | ค่าความไม่แน่นอนของ Prior | `0.05` (ใช้ใน Black-Litterman) |
 
 ---
 
-## 3. สูตรคณิตศาสตร์และขั้นตอนคำนวณของทั้ง 5 แบบจำลอง
+## Dataset B — CMU PVD / KTAM Funds (5 Assets) (`dataset_b/`)
+- **จำนวนสินทรัพย์:** 5 ตัว — `KT_PIF_A, KT_BOND, PVDKTFIX_1Y3Y, PVDKTSS, KT_GEQ_A`
+- **ช่วงข้อมูลร่วม:** `2021-07-31` → `2026-11-30` (65 เดือน)
+- **ช่วงทดสอบ:** `2024-07-31` → `2026-11-30` (29 เดือน; train 36 เดือน)
 
-### 3.1 Markowitz Portfolio (`markowitz` — Max Sharpe)
-- **แนวคิด:** หาพอร์ตบนเส้น Efficient Frontier ที่ให้ **Sharpe Ratio สูงสุด**
-- **สมการเป้าหมาย:**
-  $$\max_{w} \frac{w^T \mu - R_f}{\sqrt{w^T \Sigma w}} \quad \text{subject to } 0 \le w_i \le 1,\; \sum w_i = 1$$
-- **ข้อสังเกต:** ไวต่อค่าประมาณ $\mu$ มาก อาจกระจุกตัวในไม่กี่สินทรัพย์ และคำนวณไม่ได้หากไม่มีสินทรัพย์ใดมี $\mu_i > R_f$
+| model | annual_return_pct | annual_vol_pct | sharpe | sortino | max_drawdown_pct | cumulative_pct | avg_turnover_pct |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| markowitz | 4.329 | 6.539 | 0.375 | 0.582 | -4.546 | 10.784 | 35.455 |
+| markowitz_minvol | 1.814 | 0.773 | -0.256 | -0.302 | -0.615 | 4.440 | 11.946 |
+| black_litterman | 5.969 | 9.104 | 0.462 | 0.794 | -5.863 | 15.040 | 43.920 |
+| risk_parity | 2.445 | 1.557 | 0.276 | 0.363 | -1.336 | 6.010 | 11.870 |
+| hrp | 2.012 | 0.815 | -0.004 | -0.005 | -0.679 | 4.931 | 12.346 |
+| equal_weight | 3.853 | 3.693 | 0.502 | 0.729 | -2.824 | 9.568 | 10.000 |
+| markowitz_robust | 3.256 | 3.017 | 0.415 | 0.582 | -2.408 | 8.052 | 11.698 |
+| black_litterman_robust | 2.965 | 4.295 | 0.236 | 0.328 | -3.426 | 7.317 | 16.365 |
+| black_litterman_shrink | 3.817 | 3.815 | 0.478 | 0.693 | -2.927 | 9.476 | 11.999 |
+| risk_parity_ewma | 3.569 | 3.146 | 0.496 | 0.716 | -2.446 | 8.844 | 10.839 |
+| hrp_average | 3.292 | 2.925 | 0.439 | 0.621 | -2.297 | 8.142 | 11.152 |
 
-### 3.2 Black-Litterman Model (`black_litterman`)
-- **แนวคิด:** ผสม **ผลตอบแทนดุลยภาพ (Prior $\Pi$)** เข้ากับ **มุมมองคาดการณ์ (Views $q$)** เพื่อสร้างผลตอบแทนคาดหวังหลังปรับ ($\mu_{\text{BL}}$)
-- **ตัวแปรและขั้นตอนในโค้ด:**
-  1. Prior สมดุล (ใช้น้ำหนักเท่ากัน $w_{\text{eq}} = 1/n$):
-     $$\Pi = \delta \Sigma w_{\text{eq}}$$
-  2. Views ($q$) และความไม่แน่นอน ($\Omega$): ใช้ผลตอบแทนย้อนหลัง **12 เดือนล่าสุด** (`R.tail(12).mean() * 12`) โดยกำหนด $P = I$ และ $\Omega = \text{diag}(\text{diag}(\tau \Sigma))$
-  3. สูตร Posterior Return (He & Litterman, 1999):
-     $$\mu_{\text{BL}} = \Pi + (\tau \Sigma)\left(\tau \Sigma + \Omega\right)^{-1}(q - \Pi)$$
-  4. หาสัดส่วนลงทุนด้วยการ最大化 Mean-Variance Utility:
-     $$\max_{w}\; w^T \mu_{\text{BL}} - \frac{\delta}{2} w^T \Sigma w \quad \text{subject to } 0 \le w_i \le 1,\; \sum w_i = 1$$
-- **ข้อสังเกตสำคัญ (ควรเขียนในรายงานข้อจำกัด):** เพราะ `q` อิงโมเมนตัม 12 เดือนล่าสุด (`R.tail(12)`) จึงทำให้โมเดลมีแนวโน้ม **ทุ่มน้ำหนักให้ผู้ชนะรอบล่าสุด** และมี **Turnover / Volatility สูง** กว่าโมเดลอื่น
+กราฟ: `cumulative_return.png`, `drawdown.png`, `latest_allocation.png`, `metrics_comparison.png`, `cumulative_return_small_multiples.png`, `drawdown_small_multiples.png`
 
-### 3.3 Risk Parity / Equal Risk Contribution (`risk_parity`)
-- **แนวคิด:** ไม่ใช้ $\mu$ เลย แต่แบ่งน้ำหนักให้ **ทุกสินทรัพย์รับผิดชอบความเสี่ยงของพอร์ตเท่ากัน**
-- **เงื่อนไข ERC:**
-  $$RC_i = w_i \frac{(\Sigma w)_i}{\sigma_p} = \frac{\sigma_p}{n} \quad \forall i$$
-- **วิธีแก้ในโค้ด (Spinu, 2013 Convex Formulation):** แปลงเป็นปัญหาคอนเวกซ์บน Correlation matrix $C$:
-  $$\min_{y > 0}\; \frac{1}{2} y^T C y - \frac{1}{n} \sum_{i=1}^{n} \ln(y_i)$$
-  อัปเดตทีละตัวจน $|y_i (C y)_i - 1/n| < 10^{-10}$ แล้วแปลงกลับเป็นน้ำหนัก $w_i = \frac{y_i / \sqrt{\Sigma_{ii}}}{\sum_j (y_j / \sqrt{\Sigma_{jj}})}$
-- **ข้อสังเกต:** เสถียรมาก Turnover ต่ำ แต่จะให้น้ำหนักสินทรัพย์ความผันผวนต่ำ (เช่น ตราสารหนี้/ตลาดเงิน) ค่อนข้างสูง
-
-### 3.4 Hierarchical Risk Parity (`hrp`)
-- **แนวคิด:** จัดกลุ่มสินทรัพย์ที่มีพฤติกรรมคล้ายกันเป็นโครงสร้างต้นไม้ (Clustering) แล้วค่อยแบ่งน้ำหนักแบบบนลงล่างโดย **ไม่ต้องผกผัน $\Sigma$** (López de Prado, 2016)
-- **ขั้นตอน:**
-  1. แปลง Correlation เป็นระยะทาง: $d_{ij} = \sqrt{\frac{1 - \rho_{ij}}{2}}$
-  2. จัดกลุ่มแบบ **Single-linkage clustering** และเรียงลำดับใบไม้ (`leaves_list` — Quasi-diagonalization)
-  3. **Recursive Bisection:** แบ่งกลุ่มออกเป็นซ้าย ($a$) และขวา ($b$) แล้วแบ่งน้ำหนักตามส่วนกลับของความแปรปรวนกลุ่ม (Inverse-Variance):
-     $$\alpha = 1 - \frac{V_a}{V_a + V_b}, \quad w_a \leftarrow \alpha w_a, \quad w_b \leftarrow (1 - \alpha) w_b$$
-- **ข้อสังเกต:** ทนทานต่อ noise ของ covariance และให้ Max Drawdown ต่ำมาก
-
-### 3.5 Equal Weight (`equal_weight` — Benchmark `1/N`)
-- **สูตร:** $w_i = \frac{1}{n}$ สำหรับทุกสินทรัพย์
-- **เหตุผลที่ใช้:** อ้างอิง **DeMiguel et al. (2009)** เพื่อตรวจสอบว่าโมเดลที่ซับซ้อนเอาชนะการแบ่งเงินเท่ากันแบบง่าย ๆ ได้จริงหรือไม่
 
 ---
 
-## 4. ผลการทดสอบจริง
+## Dataset A — Reused 24-month holdout (exploratory)
+- Validation-only selected model: `hrp`; validation period `2021-12-31` → `2024-11-30`.
+- Holdout period `2024-12-31` → `2026-11-30` (24 months), with 15 bps cost.
+- **Not a fresh confirmatory holdout:** these results were previously inspected during model development.
 
-### Dataset A — หุ้น/ETF/กองทุนหลัก 14 ตัว (`dataset_a/`)
-- ช่วงทดสอบ: `2021-12-31` → `2026-11-30` (**60 เดือน / 5 ปี**)
-
-| Model | Ann. Return (%) | Ann. Vol (%) | Sharpe (Rf=2%) | Max Drawdown (%) | Avg. Turnover (%) |
-|---|---:|---:|---:|---:|---:|
-| **`hrp`** | `9.680` | **`6.788`** | **`1.105`** | **`-9.499`** | `11.997` |
-| **`risk_parity`** | `10.483` | `8.650` | `0.968` | `-14.437` | **`4.476`** |
-| **`markowitz`** | **`17.317`** | `15.854` | `0.965` | `-24.298` | `23.679` |
-| **`equal_weight` (1/N)** | `16.649` | `15.923` | `0.925` | `-24.373` | `0.000` |
-| **`black_litterman`** | `14.997` | `35.254` | `0.511` | `-50.072` | `94.419` |
-
-**น้ำหนักรอบล่าสุด (`dataset_a/latest_weights.csv`):**
-- `markowitz`: `KT_GOLD` 32.7%, `JNJ` 26.5%, `AVGO` 16.5%, `SHV` 13.6%, `NVDA` 8.3%, `SCB_SET50` 2.0%
-- `black_litterman`: `GOOGL` 52.3%, `TSM` 36.4%, `JNJ` 11.3% *(กระจุกตัวสูง)*
-- `risk_parity`: กระจายครบทั้ง 14 ตัว (หนักสุด `SHV` 20.9%, `KT_GOLD` 15.0%, `SCB_SET50` 12.6%, `JNJ` 11.5%)
-- `hrp`: กระจายครบทั้ง 14 ตัว (หนักสุด `SHV` 23.3%, `TLT` 18.8%, `SCB_SET50` 13.1%, `KT_GOLD` 11.7%)
-
-### Independent 24-Month Holdout ของ Dataset A (`dataset_a/holdout/`)
-เพื่อตัดปัญหา **Selection Bias** ในระดับการเลือกโมเดล เราแยกการประเมิน Dataset A เป็น 2 ขั้นตอนโดยไม่ให้ขั้นตอนเลือกโมเดลเห็นช่วง Holdout เลย:
-
-1. **ขั้นคัดเลือก (Validation Phase):** Walk-forward `2021-12-31` → `2024-11-30` (**36 เดือน**) ใช้ `CRITERIA` ชุดเดียวกับ `src/portfolio.py` → **`hrp` ชนะด้วยคะแนน `3.15`**
-
-| Model | Sharpe (Val) | Max Drawdown (Val) | Turnover (Val) | Selection Score |
-|---|---:|---:|---:|---:|
-| **`hrp` (Selected)** | `0.716` | `-0.095` | `0.109` | **`3.15`** |
-| `markowitz` | `0.735` | `-0.243` | `0.294` | `2.90` |
-| `risk_parity` | `0.618` | `-0.144` | `0.038` | `2.45` |
-| `black_litterman` | `0.625` | `-0.501` | `1.035` | `1.50` |
-| `equal_weight` (`1/N`, ref) | `0.827` | `-0.244` | `0.000` | — |
-
-2. **ขั้นทดสอบอิสระ (Holdout Phase):** `2024-12-31` → `2026-11-30` (**24 เดือนสุดท้าย**)
-
-| Model | Selected? | Ann. Return (%) | Ann. Vol (%) | Sharpe (Rf=2%) | Max Drawdown (%) | Avg. Turnover (%) |
-|---|---:|---:|---:|---:|---:|---:|
-| **`hrp`** | **✅** | `13.936` | **`6.583`** | **`1.720`** | **`-2.052`** | `14.424` |
-| `risk_parity` | — | `15.182` | `7.977` | `1.569` | `-3.142` | **`5.830`** |
-| `markowitz` | — | **`22.561`** | `14.154` | `1.375` | `-8.442` | `15.478` |
-| `equal_weight` (`1/N`) | — | `17.802` | `14.024` | `1.100` | `-9.155` | `0.000` |
-| `black_litterman` | — | `6.289` | `27.634` | `0.280` | `-24.104` | `91.293` |
-
-> **ข้อสรุปสำคัญ:** `hrp` ที่ถูกคัดเลือกจากช่วง Validation (ก่อนเห็นข้อมูลปี 2024-12–2026-11) **ยังคงชนะทุกโมเดลและชนะ `1/N` (`1.720` vs `1.100`) ในช่วง Holdout อิสระ 24 เดือน** พร้อมควบคุม Volatility และ Drawdown ได้ต่ำที่สุด — ดูกราฟได้ที่ `dataset_a/holdout/holdout_cumulative_return.png`
-
-### Dataset B — กองทุน มช. / KTAM 5 ตัว (`dataset_b/`)
-- ช่วงทดสอบ: `2024-07-31` → `2026-11-30` (**29 เดือน ≈ 2.4 ปี**)
-
-| Model | Ann. Return (%) | Ann. Vol (%) | Sharpe (Rf=2%) | Max Drawdown (%) | Avg. Turnover (%) |
-|---|---:|---:|---:|---:|---:|
-| **`equal_weight` (1/N)** | `3.931` | `3.717` | **`0.519`** | `-2.824` | `0.000` |
-| **`black_litterman`** | **`6.256`** | `9.112` | `0.491` | `-5.863` | `37.689` |
-| **`markowitz`** | `4.560` | `6.547` | `0.408` | `-4.536` | `28.284` |
-| **`risk_parity`** | `2.523` | `1.582` | `0.320` | `-1.336` | **`2.077`** |
-| **`hrp`** | `2.090` | **`0.837`** | `0.088` | **`-0.679`** | `2.606` |
-
-**น้ำหนักรอบล่าสุด (`dataset_b/latest_weights.csv`):**
-- `markowitz`: `KT_GEQ_A` 55.3%, `PVDKTFIX_1Y3Y` 44.7%
-- `black_litterman`: `KT_GEQ_A` **100.0%** *(เพราะโมเมนตัม 12 เดือนสูงสุด)*
-- `risk_parity`: `PVDKTSS` 39.2%, `PVDKTFIX_1Y3Y` 32.5%, `KT_BOND` 14.2%, `KT_GEQ_A` 7.2%, `KT_PIF_A` 6.9%
-- `hrp`: `PVDKTSS` 47.2%, `PVDKTFIX_1Y3Y` 41.5%, `KT_BOND` 7.4%, `KT_PIF_A` 2.2%, `KT_GEQ_A` 1.8%
+| model | is_selected | annual_return_pct | annual_vol_pct | sharpe | max_drawdown_pct | avg_turnover_pct |
+| --- | --- | --- | --- | --- | --- | --- |
+| markowitz | False | 22.379 | 14.130 | 1.366 | -8.458 | 26.043 |
+| markowitz_minvol | False | 9.395 | 6.873 | 1.053 | -2.760 | 21.348 |
+| black_litterman | False | 5.728 | 27.659 | 0.261 | -24.324 | 92.381 |
+| risk_parity | False | 15.029 | 7.989 | 1.550 | -3.142 | 17.601 |
+| hrp | True | 13.737 | 6.621 | 1.684 | -2.106 | 25.121 |
+| equal_weight | False | 17.657 | 14.017 | 1.091 | -9.165 | 12.500 |
+| markowitz_robust | False | 13.712 | 7.881 | 1.423 | -3.632 | 19.518 |
+| black_litterman_robust | False | 22.209 | 21.815 | 0.937 | -13.852 | 50.067 |
+| black_litterman_shrink | False | 17.080 | 14.608 | 1.018 | -9.275 | 20.163 |
+| risk_parity_ewma | False | 15.324 | 7.690 | 1.641 | -2.365 | 22.507 |
+| hrp_average | False | 12.419 | 6.375 | 1.561 | -1.489 | 29.345 |
 
 ---
 
-## 5. วิธีอ่านกราฟทั้ง 4 ภาพ (ในแต่ละโฟลเดอร์ `dataset_a/` และ `dataset_b/`)
+## Dataset B — Dynamic Expanding Universe (`dataset_b_dynamic/`)
+- กองทุน: `KT_PIF_A, KT_BOND, PVDKTFIX_1Y3Y, PVDKTSS, KT_GEQ_A`
+- ข้อมูลรายเดือน: `2017-01-31` → `2026-11-30`; out-of-sample เริ่ม `2018-01-31` ถึง `2026-11-30` (107 เดือน).
+- Universe schedule ตามจำนวนกองทุนที่เข้าเกณฑ์:
+| asset_count | first_date | last_date | months |
+| --- | --- | --- | --- |
+| 2 | 2018-01-31 00:00:00 | 2020-08-31 00:00:00 | 32 |
+| 4 | 2020-09-30 00:00:00 | 2022-06-30 00:00:00 | 22 |
+| 5 | 2022-07-31 00:00:00 | 2026-11-30 00:00:00 | 53 |
+- Models ที่คำนวณไม่สำเร็จ: `{}`
+- Fallback dates: `{'markowitz': ['2022-01-31', '2022-04-30', '2022-07-31', '2022-10-31', '2023-01-31', '2023-04-30', '2023-07-31', '2023-10-31', '2024-01-31']}`
 
-1. **`cumulative_return.png`** — เส้นผลตอบแทนสะสม (%) ตั้งแต่เริ่มช่วงทดสอบจนสิ้นสุด
-   - **ดูยังไง:** เส้นที่อยู่ **สูงกว่า** = ได้กำไรสะสมมากกว่า, เส้นที่ **ราบเรียบและไต่ขึ้นสม่ำเสมอ** = ผลตอบแทนมั่นคงกว่า
-2. **`drawdown.png`** — กราฟแสดงการขาดทุนจากจุดสูงสุดเดิม (Underwater Curve)
-   - **ดูยังไง:** `0%` คืออยู่จุดสูงสุดใหม่ (All-time High), เส้นที่ **ดำดิ่งลงลึก** = ช่วงเวลาที่พอร์ตขาดทุนหนักและต้องใช้เวลารอนานกว่าจะฟื้น
-3. **`latest_allocation.png`** — กราฟแท่งซ้อน (Stacked Horizontal Bar) แสดงสัดส่วน % การลงทุนรอบ Rebalance ล่าสุดของทุกโมเดล
-   - **ดูยังไง:** ดูว่าแต่ละโมเดล **กระจายตัว** (มีหลายสี) หรือ **กระจุกตัว** (มีแค่ 1–3 สี) — ใช้ตอบคำถามวิจัยข้อ 5.3.2 และ 5.3.3 โดยตรง
-4. **`metrics_comparison.png`** — กราฟแท่ง 4 ช่องเปรียบเทียบ `Annualized Return`, `Annualized Volatility`, `Sharpe Ratio (Rf=2%)`, และ `Max Drawdown`
-   - **ดูยังไง:** Return และ Sharpe **ยิ่งสูงยิ่งดี**; Volatility **ยิ่งต่ำยิ่งนิ่ง**; Max Drawdown **ยิ่งใกล้ 0 ยิ่งเสี่ยงขาลงต่ำ**
+| model | annual_return_pct | annual_vol_pct | sharpe | sortino | max_drawdown_pct | cumulative_pct | avg_turnover_pct |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| markowitz | 3.344 | 8.424 | 0.197 | 0.265 | -18.945 | 34.085 | 30.603 |
+| markowitz_minvol | 2.028 | 2.611 | 0.017 | 0.026 | -3.690 | 19.608 | 11.630 |
+| black_litterman | 4.670 | 8.849 | 0.336 | 0.465 | -18.945 | 50.227 | 41.994 |
+| risk_parity | 2.077 | 3.572 | 0.034 | 0.047 | -6.311 | 20.113 | 9.692 |
+| hrp | 1.932 | 2.698 | -0.018 | -0.027 | -3.941 | 18.605 | 11.250 |
+| equal_weight | 2.585 | 5.543 | 0.128 | 0.174 | -10.322 | 25.550 | 6.486 |
+| markowitz_robust | 2.258 | 6.457 | 0.069 | 0.092 | -14.783 | 22.026 | 6.963 |
+| black_litterman_robust | 2.175 | 6.233 | 0.056 | 0.071 | -16.910 | 21.146 | 10.668 |
+| black_litterman_shrink | 1.802 | 5.333 | -0.013 | -0.017 | -12.294 | 17.263 | 7.229 |
+| risk_parity_ewma | 2.202 | 4.199 | 0.064 | 0.088 | -7.362 | 21.435 | 7.168 |
+| hrp_average | 2.146 | 4.142 | 0.051 | 0.071 | -7.545 | 20.847 | 7.804 |
 
----
-
-## 6. การวิเคราะห์ผลลัพธ์ (สำหรับนำไปเขียนอภิปรายในรายงาน)
-
-1. **ตอบคำถามข้อ 5.3.1 (โมเดลไหนคุ้มความเสี่ยงที่สุด):**
-   - **Dataset A (14 ตัว, 5 ปี):** **`HRP`** ดีที่สุดทั้งด้าน Sharpe (`1.105`), Volatility ต่ำสุด (`6.788%`) และ Max Drawdown เล็กสุด (`-9.499%`) ขณะที่ **`Markowitz`** ให้ผลตอบแทนสูงสุด (`17.317%`) แต่ต้องแลกกับความเสี่ยงที่สูงกว่าเกือบ 2.5 เท่า
-   - **Dataset B (กองทุน มช. 5 ตัว, ~2.4 ปี):** **`Equal Weight (1/N)`** ได้ Sharpe สูงสุด (`0.519`) ซึ่ง **ยืนยันข้อค้นพบของ DeMiguel et al. (2009)** ว่าในพอร์ตขนาดเล็ก/ช่วงทดสอบสั้น โมเดลซับซ้อนไม่ได้ชนะ `1/N` เสมอไป
-2. **ตอบคำถามข้อ 5.3.2 (ความแตกต่างของสัดส่วนการลงทุน):**
-   - โมเดลที่ **อิงผลตอบแทนคาดหวัง** (`Markowitz`, `Black-Litterman`) กระจุกตัวสูงและมี Turnover สูงมาก (`23%–94%` ต่อรอบ rebalance)
-   - โมเดลที่ **อิงความเสี่ยงล้วน** (`Risk Parity`, `HRP`) กระจายน้ำหนักกว้างและนิ่งมาก (Turnover เพียง `2%–12%`)
-3. **ตอบคำถามข้อ 5.3.3 (กรณีศึกษากองทุนสำรองเลี้ยงชีพ มช.):**
-   - ผู้รับความเสี่ยงได้ต่ำ/ใกล้เกษียณ → **`HRP`** และ **`Risk Parity`** จัดสัดส่วนหลัก (~72–89%) ไว้ในตราสารหนี้/ตลาดเงิน (`PVDKTSS`, `PVDKTFIX_1Y3Y`) จึงควบคุม Drawdown ได้ต่ำกว่า **`-1.4%`**
-   - ผู้รับความเสี่ยงได้สูง/ลงทุนระยะยาว → **`Markowitz`** จัดผสม `KT_GEQ_A` (55.3%) กับ `PVDKTFIX_1Y3Y` (44.7%) เพื่อเพิ่มผลตอบแทนคาดหวัง
-4. **ข้อจำกัดสำคัญที่ควรระบุ:**
-   - **แหล่งข้อมูล:** อ่านจากไฟล์ Excel/CSV ในเครื่อง (`data/raw/`) ผ่าน `src/data.py` ไม่ได้ดึงข้อมูลกองทุนจากผู้ให้บริการภายนอกผ่าน API (`api.py` เป็น REST API ของตัวแอปเอง)
-   - **Selection Bias ในระดับการเลือกโมเดล:** แม้แต่ละรอบของ backtest จะใช้เฉพาะข้อมูลย้อนหลัง (no look-ahead) แต่การเลือก *"โมเดลที่ดีที่สุด"* ใช้ผลทดสอบย้อนหลังทั้งช่วงมาจัดอันดับ จึงมีโอกาสเกิด selection bias ควรมีช่วง **holdout อิสระ** หรือ **nested walk-forward** ก่อนสรุปว่าโมเดลที่เลือกชนะจริง
-   - **Black-Litterman & Library:** `Black-Litterman` ในโค้ดนี้ใช้ 12-month trailing return เป็น Views (momentum) แทนมุมมองนักวิเคราะห์ จึงผันผวนสูงมากใน Dataset A (`MDD -50.072%`) และโค้ดคำนวณใช้ `NumPy`/`SciPy`/`scikit-learn` โดยตรง ไม่ใช่ `PyPortfolioOpt`
-   - ยังไม่ได้รวมค่าธรรมเนียมการซื้อขาย/สับเปลี่ยนกองทุน (`cost_bps = 0`) ซึ่งในทางปฏิบัติจะกดผลตอบแทนของโมเดลที่ Turnover สูงอย่าง `Black-Litterman` และ `Markowitz` ลงมากกว่า `Risk Parity` และ `HRP`
-   - ช่วงทดสอบของ Dataset B สั้นกว่า (`29 เดือน`) เพราะกองทุน `KT_GEQ_A` เพิ่งจัดตั้งเมื่อ `2021-06-22`
+ไฟล์ dynamic: `cumulative_return.png`, `drawdown.png`, กราฟ metric รายตัว, `performance_metrics.csv`, `minimum_history_sensitivity.csv` (12/24/36 เดือน), `universe_schedule.csv`, `universe_by_month.csv`, `input_returns_monthly.csv`, `monthly_returns.csv`, และน้ำหนัก rebalance.
+กราฟอ่านรายโมเดล: `cumulative_return_small_multiples.png` และ `drawdown_small_multiples.png` ในแต่ละโฟลเดอร์ แสดงแยก panel และเทียบ Equal Weight ด้วยเส้นประ.
+ความไวต่อต้นทุน: `cost_sensitivity.csv` และ `cost_sensitivity.png` เปรียบเทียบ 0/15/30/50 bps บนช่วงเวลาและ universe เดียวกัน; เป็น scenario analysis ไม่ใช่ holdout ใหม่.

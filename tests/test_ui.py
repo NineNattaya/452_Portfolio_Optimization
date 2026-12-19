@@ -2,11 +2,16 @@
 from pathlib import Path
 import numpy as np, pytest
 from streamlit.testing.v1 import AppTest
-from src import ui, assets as AS
+from src import ui, assets as AS, portfolio as P
 APP = str(Path(__file__).resolve().parents[1] / 'app.py')
+def navigate(at, page):
+    index = next(i for i, (name, _) in enumerate(ui.NAV) if name == page)
+    at.button(key=f'nav_btn_{index}').click().run()
+    return at
+
 def boot(page, theme='dark'):
     at = AppTest.from_file(APP, default_timeout=300); at.session_state['theme'] = theme; at.run()
-    at.radio(key='nav').set_value(page).run(); return at
+    return navigate(at, page)
 def click(at, key, sym): at.button(key=f'b_{key}_{sym}').click().run()
 def analyze(at): return next(b for b in at.button if 'Analyze' in b.label)
 def test_asset_cards_all_19_on_every_asset_page():
@@ -26,13 +31,13 @@ def test_full_workflow_and_pies():
     assert 'ความเสี่ยงรายสินทรัพย์ก่อนจัดพอร์ต' in before
     assert 'ต่ำ &lt;5%' in before and 'สูงมาก' in before
     analyze(at).click().run(); assert not at.exception and not at.error
-    res = at.session_state['res']; w = res['w']; assert res['model'] in ('markowitz', 'black_litterman', 'risk_parity', 'hrp'); assert np.isclose(w.sum(), 1) and (w >= 0).all()
+    res = at.session_state['res']; w = res['w']; assert res['model'] in P.CANDIDATES; assert np.isclose(w.sum(), 1) and (w >= 0).all()
     after = '\n'.join(x.value for x in at.markdown)
     assert 'Risk Contribution' not in after
     assert 'ความผันผวนคาดการณ์' not in after and 'VaR 95%' not in after
     assert 'ความเสี่ยงรายสินทรัพย์ก่อนจัดพอร์ต' in after
     assert len(at.get('plotly_chart')) == 2
-    at.radio(key='nav').set_value('Portfolio Comparison').run(); assert not at.exception
+    navigate(at, 'Portfolio Comparison'); assert not at.exception
     for s in ['MSFT', 'AAPL', 'TLT']: click(at, 'old', s)
     at.button(key='eqw').click().run(); tot = sum(at.number_input(key=f'w_{s}').value for s in ['MSFT', 'AAPL', 'TLT']); assert abs(tot - 100) <= .01
     assert not at.exception and not at.error
