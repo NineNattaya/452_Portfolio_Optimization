@@ -1,14 +1,31 @@
-# EDA Report Figures — รายไตรมาส (`quarterly/`)
+# EDA Report Figures — Quarterly (v7 `src/data.py`)
 
-กราฟทั้ง 11 ภาพคำนวณจากข้อมูล **รายไตรมาส (`QE-NOV`: ก.พ./พ.ค./ส.ค./พ.ย., annualization = 4)** หน่วยเงินบาท (`THB`)
-สร้างจาก `data/raw/stock_data_10years.xlsx` (19 สินทรัพย์) และ `data/raw/usdthb.csv` ผ่าน `research/generate_eda_reports.py`
+สร้างจาก `data/raw/stock_data_10years.xlsx` (19 สินทรัพย์) และ `data/raw/usdthb.csv`
+ช่วงวันที่: **`2016-12-01` ถึง `2026-12-01`** (สิ้นสุดงวดเต็มล่าสุด `2026-11-30`)
 
-- **ช่วงวันที่:** `2016-12-01` → `2026-12-01` (สิ้นสุดไตรมาสเต็มล่าสุด **`2026-11-30`**)
-- **จำนวนงวด:**
-  - 16 สินทรัพย์เต็ม 10 ปี (`MSFT`–`TLT`, `SCB_SP500`, `SCB_SET50`, `KT_GOLD`, `KT_PIF_A`, `KT_BOND`): **40 ไตรมาส** (ใช้ `2016-12-01` เป็นราคาฐาน → `2017-02-28` ถึง `2026-11-30`)
-  - `PVDKTFIX_1Y3Y`, `PVDKTSS`: **29 ไตรมาส** (`2019-11-30` → `2026-11-30`)
-  - `KT_GEQ_A`: **21 ไตรมาส** (`2021-11-30` → `2026-11-30`)
-- **Common Window (ภาพ 11 Efficient Frontier):** `2021-11-30` → `2026-11-30` (**21 ไตรมาส**)
-- **ไฟล์ CSV คู่กัน:** `data/processed/quarterly/`
+- ความถี่: **Quarterly** (`annualization = 4`)
+- Common Window (Efficient Frontier): **`2021-11-30` ถึง `2026-11-30` (21 quarters)**
+- ไฟล์ CSV: `data/processed/quarterly/`
+- กราฟรายสินทรัพย์: **19 ภาพ** ใน `assets/` หนึ่งภาพต่อหุ้น/กองทุน ประกอบด้วย growth index, ผลตอบแทนรายงวด, drawdown และตัวชี้วัดสรุป
 
-ดูคำอธิบายสูตรและวิธีอ่านกราฟทั้ง 11 ภาพได้ที่ [../README.md](../README.md)
+| สินทรัพย์ | กราฟรายตัว |
+|---|---|
+| `MSFT` | [open chart](assets/MSFT.png) |
+| `AAPL` | [open chart](assets/AAPL.png) |
+| `NVDA` | [open chart](assets/NVDA.png) |
+| `GOOGL` | [open chart](assets/GOOGL.png) |
+| `AMZN` | [open chart](assets/AMZN.png) |
+| `META` | [open chart](assets/META.png) |
+| `TSM` | [open chart](assets/TSM.png) |
+| `AVGO` | [open chart](assets/AVGO.png) |
+| `JNJ` | [open chart](assets/JNJ.png) |
+| `SHV` | [open chart](assets/SHV.png) |
+| `TLT` | [open chart](assets/TLT.png) |
+| `SCB_SP500` | [open chart](assets/SCB_SP500.png) |
+| `SCB_SET50` | [open chart](assets/SCB_SET50.png) |
+| `KT_GOLD` | [open chart](assets/KT_GOLD.png) |
+| `KT_PIF_A` | [open chart](assets/KT_PIF_A.png) |
+| `KT_GEQ_A` | [open chart](assets/KT_GEQ_A.png) |
+| `KT_BOND` | [open chart](assets/KT_BOND.png) |
+| `PVDKTFIX_1Y3Y` | [open chart](assets/PVDKTFIX_1Y3Y.png) |
+| `PVDKTSS` | [open chart](assets/PVDKTSS.png) |

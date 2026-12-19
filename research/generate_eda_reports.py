@@ -1,4 +1,4 @@
-"""Generate processed CSVs and 11 EDA report figures for BOTH monthly and quarterly
+"""Generate processed CSVs, 11 portfolio-wide EDA figures, and per-asset figures for BOTH monthly and quarterly
 frequencies in separate folders, using v7 src/data.py (clipped to 2016-12-01..2026-12-01).
 
 Outputs:
@@ -9,8 +9,8 @@ Outputs:
     quarterly/ (prices, returns, summary_stats, correlation)
 - reports/figures/
     README.md
-    monthly/   (01..11_*.png + README.md)
-    quarterly/ (01..11_*.png + README.md)
+    monthly/   (01..11_*.png + assets/<symbol>.png + README.md)
+    quarterly/ (01..11_*.png + assets/<symbol>.png + README.md)
 
 Run from repository root:
     python research/generate_eda_reports.py
@@ -149,6 +149,70 @@ def compute_stats(
     return pd.DataFrame(rows).set_index("symbol")
 
 
+def generate_per_asset_figures(
+    fig_dir: pathlib.Path,
+    ret_p: pd.DataFrame,
+    stats: pd.DataFrame,
+    unit_label: str,
+    unit_short: str,
+) -> list[str]:
+    """Save one report-ready growth/return/drawdown figure per asset."""
+    asset_dir = fig_dir / "assets"
+    asset_dir.mkdir(parents=True, exist_ok=True)
+    symbols: list[str] = []
+
+    for symbol in stats.index:
+        returns = ret_p[symbol].dropna()
+        if returns.empty:
+            continue
+
+        wealth = (1.0 + returns).cumprod() * 100.0
+        drawdown = wealth / wealth.cummax() - 1.0
+        row = stats.loc[symbol]
+        color = "#2563eb" if row["currency"] == "USD->THB" else "#f59e0b"
+
+        fig, (growth_ax, returns_ax, drawdown_ax) = plt.subplots(
+            3,
+            1,
+            figsize=(10, 8),
+            sharex=True,
+            gridspec_kw={"height_ratios": [2.2, 1, 1]},
+        )
+        growth_ax.plot(wealth.index, wealth.values, color=color, linewidth=2.0)
+        growth_ax.axhline(100.0, color="#6b7280", linewidth=0.8, linestyle="--")
+        growth_ax.set_ylabel("Growth index (base 100)")
+        growth_ax.set_title(
+            f"{symbol} — Individual Asset Performance ({unit_label}, THB)\n"
+            f"{row['start_period']} to {row['end_period']} | {int(row[f'n_{unit_short}'])} {unit_short}"
+        )
+
+        bar_colors = np.where(returns >= 0, "#16a34a", "#dc2626")
+        bar_width = 20 if unit_short == "months" else 55
+        returns_ax.bar(returns.index, returns.values * 100.0, color=bar_colors, width=bar_width)
+        returns_ax.axhline(0.0, color="#374151", linewidth=0.7)
+        returns_ax.set_ylabel(f"Return (%) / {unit_short[:-1]}")
+
+        drawdown_ax.fill_between(drawdown.index, drawdown.values * 100.0, 0.0, color="#ef4444", alpha=0.28)
+        drawdown_ax.plot(drawdown.index, drawdown.values * 100.0, color="#dc2626", linewidth=1.1)
+        drawdown_ax.axhline(0.0, color="#374151", linewidth=0.7)
+        drawdown_ax.set_ylabel("Drawdown (%)")
+        drawdown_ax.set_xlabel("Date")
+
+        fig.suptitle(
+            f"Total return {row['total_return_pct']:+.2f}% | CAGR {row['cagr_pct']:+.2f}% | "
+            f"Volatility {row['volatility_ann_pct']:.2f}% | Sharpe (rf=0) {row['sharpe_rf0']:.2f} | "
+            f"Max drawdown {row['max_drawdown_pct']:.2f}%",
+            fontsize=9,
+            y=0.99,
+        )
+        fig.tight_layout(rect=(0, 0, 1, 0.95))
+        fig.savefig(asset_dir / f"{symbol}.png")
+        plt.close(fig)
+        symbols.append(symbol)
+
+    return symbols
+
+
 def generate_for_frequency(
     freq_name: str,
     rule: str,
@@ -169,6 +233,7 @@ def generate_for_frequency(
     stats = compute_stats(px_thb, ret_p, quality, ann_factor, unit_short)
     corr = ret_p.corr()
     common = ret_p.dropna()
+    asset_symbols = generate_per_asset_figures(fig_dir, ret_p, stats, unit_label, unit_short)
 
     # Save CSVs
     px_p.to_csv(data_dir / f"prices_{freq_name}_thb.csv", encoding="utf-8-sig")
@@ -405,6 +470,7 @@ def generate_for_frequency(
     plt.close(fig)
 
     # Per-frequency README
+    asset_links = "\n".join(f"| `{symbol}` | [open chart](assets/{symbol}.png) |" for symbol in asset_symbols)
     md = f"""# EDA Report Figures — {unit_label} (v7 `src/data.py`)
 
 สร้างจาก `data/raw/stock_data_10years.xlsx` (19 สินทรัพย์) และ `data/raw/usdthb.csv`
@@ -413,6 +479,11 @@ def generate_for_frequency(
 - ความถี่: **{unit_label}** (`annualization = {ann_factor}`)
 - Common Window (Efficient Frontier): **`{common.index[0].date()}` ถึง `{common.index[-1].date()}` ({len(common)} {unit_short})**
 - ไฟล์ CSV: `data/processed/{freq_name}/`
+- กราฟรายสินทรัพย์: **{len(asset_symbols)} ภาพ** ใน `assets/` หนึ่งภาพต่อหุ้น/กองทุน ประกอบด้วย growth index, ผลตอบแทนรายงวด, drawdown และตัวชี้วัดสรุป
+
+| สินทรัพย์ | กราฟรายตัว |
+|---|---|
+{asset_links}
 """
     (fig_dir / "README.md").write_text(md, encoding="utf-8")
     return len(common), str(common.index[0].date()), str(common.index[-1].date())
@@ -426,6 +497,7 @@ def write_root_readme(m_info: tuple[int, str, str], q_info: tuple[int, str, str]
 
 - **`monthly/`** — ผลตอบแทนรายเดือน (Common Window: `{m_info[1]}` → `{m_info[2]}`, {m_info[0]} เดือน)
 - **`quarterly/`** — ผลตอบแทนรายไตรมาส (ไตรมาสรอบ Feb/May/Aug/Nov, Common Window: `{q_info[1]}` → `{q_info[2]}`, {q_info[0]} ไตรมาส)
+- แต่ละโฟลเดอร์มีกราฟรายสินทรัพย์หนึ่งภาพต่อหุ้น/กองทุนใน `assets/` พร้อม growth index, ผลตอบแทนรายงวด, drawdown และสถิติสำคัญ
 
 ข้อมูล CSV ที่แปลงแล้วเก็บแยกใน `data/processed/monthly/` และ `data/processed/quarterly/`
 """
