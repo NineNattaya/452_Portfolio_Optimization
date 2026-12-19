@@ -9,6 +9,7 @@
 - เพดาน robust แบบ adaptive: ใช้ 25% เมื่อมีอย่างน้อย 4 สินทรัพย์; universe ที่เล็กกว่านั้นใช้ไม่เกิน 1.5 เท่าของ equal-weight.
 - Markowitz Max-Sharpe ใช้ MinVol fallback เฉพาะวันที่ไม่มีสินทรัพย์ใดมีผลตอบแทนคาดหวังเกิน Rf; วัน fallback บันทึกใน `dataset_b_dynamic/fallbacks.json`.
 - ผล holdout ในโฟลเดอร์ Dataset A เคยถูกเปิดตรวจแล้ว จึงเป็น **exploratory/reused holdout** ไม่ใช่ fresh confirmatory test.
+- กราฟและตารางสรุปหลักแสดงตัวแทนหนึ่งโมเดลต่อ family พร้อม Equal Weight; ผล variants ทั้งหมดเก็บไว้ในไฟล์ CSV.
 
 ## Fixed-universe runs
 ผลเหล่านี้คงจำนวนสินทรัพย์ตลอดช่วงทดสอบ และไม่ควรเอาไปเทียบผลตอบแทนสะสมกับ Dynamic Universe โดยตรง เพราะช่วงเวลาและ universe ต่างกัน.
@@ -21,18 +22,14 @@
 | model | annual_return_pct | annual_vol_pct | sharpe | sortino | max_drawdown_pct | cumulative_pct | avg_turnover_pct |
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | markowitz | 17.131 | 15.857 | 0.955 | 1.707 | -24.419 | 120.473 | 27.495 |
-| markowitz_minvol | 5.555 | 5.414 | 0.658 | 1.395 | -5.038 | 31.039 | 11.285 |
-| black_litterman | 14.366 | 35.273 | 0.495 | 0.848 | -50.716 | 95.648 | 94.698 |
+| black_litterman_shrink | 17.972 | 16.158 | 0.985 | 1.825 | -22.491 | 128.506 | 12.011 |
 | risk_parity | 10.400 | 8.650 | 0.960 | 1.761 | -14.463 | 63.999 | 9.252 |
 | hrp | 9.556 | 6.790 | 1.088 | 2.229 | -9.536 | 57.830 | 16.397 |
 | equal_weight | 16.554 | 15.923 | 0.920 | 1.639 | -24.410 | 115.101 | 5.000 |
-| markowitz_robust | 10.254 | 8.396 | 0.970 | 1.828 | -11.969 | 62.922 | 11.396 |
-| black_litterman_robust | 25.089 | 23.419 | 0.991 | 2.000 | -23.966 | 206.260 | 44.842 |
-| black_litterman_shrink | 17.972 | 16.158 | 0.985 | 1.825 | -22.491 | 128.506 | 12.011 |
-| risk_parity_ewma | 10.108 | 7.939 | 1.004 | 1.903 | -12.872 | 61.840 | 14.060 |
-| hrp_average | 8.495 | 7.067 | 0.909 | 1.720 | -11.731 | 50.328 | 17.701 |
 
 กราฟ: `cumulative_return.png`, `drawdown.png`, `latest_allocation.png`, `metrics_comparison.png`, `cumulative_return_small_multiples.png`, `drawdown_small_multiples.png`
+
+Figures show one representative per model family (Markowitz, Black–Litterman, Risk Parity, HRP) plus Equal Weight; full variant results remain in CSV files.
 
 
 ---
@@ -45,18 +42,14 @@
 | model | annual_return_pct | annual_vol_pct | sharpe | sortino | max_drawdown_pct | cumulative_pct | avg_turnover_pct |
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | markowitz | 4.329 | 6.539 | 0.375 | 0.582 | -4.546 | 10.784 | 35.455 |
-| markowitz_minvol | 1.814 | 0.773 | -0.256 | -0.302 | -0.615 | 4.440 | 11.946 |
-| black_litterman | 5.969 | 9.104 | 0.462 | 0.794 | -5.863 | 15.040 | 43.920 |
+| black_litterman_shrink | 3.817 | 3.815 | 0.478 | 0.693 | -2.927 | 9.476 | 11.999 |
 | risk_parity | 2.445 | 1.557 | 0.276 | 0.363 | -1.336 | 6.010 | 11.870 |
 | hrp | 2.012 | 0.815 | -0.004 | -0.005 | -0.679 | 4.931 | 12.346 |
 | equal_weight | 3.853 | 3.693 | 0.502 | 0.729 | -2.824 | 9.568 | 10.000 |
-| markowitz_robust | 3.256 | 3.017 | 0.415 | 0.582 | -2.408 | 8.052 | 11.698 |
-| black_litterman_robust | 2.965 | 4.295 | 0.236 | 0.328 | -3.426 | 7.317 | 16.365 |
-| black_litterman_shrink | 3.817 | 3.815 | 0.478 | 0.693 | -2.927 | 9.476 | 11.999 |
-| risk_parity_ewma | 3.569 | 3.146 | 0.496 | 0.716 | -2.446 | 8.844 | 10.839 |
-| hrp_average | 3.292 | 2.925 | 0.439 | 0.621 | -2.297 | 8.142 | 11.152 |
 
 กราฟ: `cumulative_return.png`, `drawdown.png`, `latest_allocation.png`, `metrics_comparison.png`, `cumulative_return_small_multiples.png`, `drawdown_small_multiples.png`
+
+Figures show one representative per model family (Markowitz, Black–Litterman, Risk Parity, HRP) plus Equal Weight; full variant results remain in CSV files.
 
 
 ---
@@ -69,16 +62,10 @@
 | model | is_selected | annual_return_pct | annual_vol_pct | sharpe | max_drawdown_pct | avg_turnover_pct |
 | --- | --- | --- | --- | --- | --- | --- |
 | markowitz | False | 22.379 | 14.130 | 1.366 | -8.458 | 26.043 |
-| markowitz_minvol | False | 9.395 | 6.873 | 1.053 | -2.760 | 21.348 |
-| black_litterman | False | 5.728 | 27.659 | 0.261 | -24.324 | 92.381 |
+| black_litterman_shrink | False | 17.080 | 14.608 | 1.018 | -9.275 | 20.163 |
 | risk_parity | False | 15.029 | 7.989 | 1.550 | -3.142 | 17.601 |
 | hrp | True | 13.737 | 6.621 | 1.684 | -2.106 | 25.121 |
 | equal_weight | False | 17.657 | 14.017 | 1.091 | -9.165 | 12.500 |
-| markowitz_robust | False | 13.712 | 7.881 | 1.423 | -3.632 | 19.518 |
-| black_litterman_robust | False | 22.209 | 21.815 | 0.937 | -13.852 | 50.067 |
-| black_litterman_shrink | False | 17.080 | 14.608 | 1.018 | -9.275 | 20.163 |
-| risk_parity_ewma | False | 15.324 | 7.690 | 1.641 | -2.365 | 22.507 |
-| hrp_average | False | 12.419 | 6.375 | 1.561 | -1.489 | 29.345 |
 
 ---
 
@@ -97,16 +84,10 @@
 | model | annual_return_pct | annual_vol_pct | sharpe | sortino | max_drawdown_pct | cumulative_pct | avg_turnover_pct |
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | markowitz | 3.344 | 8.424 | 0.197 | 0.265 | -18.945 | 34.085 | 30.603 |
-| markowitz_minvol | 2.028 | 2.611 | 0.017 | 0.026 | -3.690 | 19.608 | 11.630 |
-| black_litterman | 4.670 | 8.849 | 0.336 | 0.465 | -18.945 | 50.227 | 41.994 |
+| black_litterman_shrink | 1.802 | 5.333 | -0.013 | -0.017 | -12.294 | 17.263 | 7.229 |
 | risk_parity | 2.077 | 3.572 | 0.034 | 0.047 | -6.311 | 20.113 | 9.692 |
 | hrp | 1.932 | 2.698 | -0.018 | -0.027 | -3.941 | 18.605 | 11.250 |
 | equal_weight | 2.585 | 5.543 | 0.128 | 0.174 | -10.322 | 25.550 | 6.486 |
-| markowitz_robust | 2.258 | 6.457 | 0.069 | 0.092 | -14.783 | 22.026 | 6.963 |
-| black_litterman_robust | 2.175 | 6.233 | 0.056 | 0.071 | -16.910 | 21.146 | 10.668 |
-| black_litterman_shrink | 1.802 | 5.333 | -0.013 | -0.017 | -12.294 | 17.263 | 7.229 |
-| risk_parity_ewma | 2.202 | 4.199 | 0.064 | 0.088 | -7.362 | 21.435 | 7.168 |
-| hrp_average | 2.146 | 4.142 | 0.051 | 0.071 | -7.545 | 20.847 | 7.804 |
 
 ไฟล์ dynamic: `cumulative_return.png`, `drawdown.png`, กราฟ metric รายตัว, `performance_metrics.csv`, `minimum_history_sensitivity.csv` (12/24/36 เดือน), `universe_schedule.csv`, `universe_by_month.csv`, `input_returns_monthly.csv`, `monthly_returns.csv`, และน้ำหนัก rebalance.
 กราฟอ่านรายโมเดล: `cumulative_return_small_multiples.png` และ `drawdown_small_multiples.png` ในแต่ละโฟลเดอร์ แสดงแยก panel และเทียบ Equal Weight ด้วยเส้นประ.

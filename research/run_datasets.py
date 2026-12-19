@@ -47,6 +47,13 @@ DATASET_B = [
 ]
 
 MODELS = list(P.ALL)
+# Representatives selected by the existing Dataset A validation score, not its reused holdout.
+# Keep the full set in CSV research outputs; use this smaller set in report figures/tables.
+REPORT_MODELS = ["markowitz", "black_litterman_shrink", "risk_parity", "hrp", "equal_weight"]
+REPORT_MODEL_NOTE = (
+    "Figures show one representative per model family (Markowitz, Black–Litterman, "
+    "Risk Parity, HRP) plus Equal Weight; full variant results remain in CSV files."
+)
 MODEL_LABELS = {
     "markowitz": "Markowitz (Max Sharpe)",
     "black_litterman": "Black-Litterman",
@@ -191,7 +198,7 @@ def run_dataset(slug: str, title: str, symbols: list[str], window: int) -> dict:
 
     # 1. Cumulative Return
     fig, ax = plt.subplots(figsize=(10, 5.5))
-    for m in D.columns:
+    for m in [model for model in REPORT_MODELS if model in D.columns]:
         ax.plot(equity.index, (equity[m] - 1.0) * 100.0, label=MODEL_LABELS[m], color=MODEL_COLORS[m], linewidth=1.6)
     ax.axhline(0, color="#111827", linewidth=0.7, linestyle="--")
     ax.set_title(f"{title} — Walk-forward Cumulative Return (THB, Rf=2%, Rebal 3M)\n"
@@ -204,7 +211,7 @@ def run_dataset(slug: str, title: str, symbols: list[str], window: int) -> dict:
 
     # 2. Drawdown
     fig, ax = plt.subplots(figsize=(10, 5))
-    for m in D.columns:
+    for m in [model for model in REPORT_MODELS if model in D.columns]:
         ax.plot(dd.index, dd[m] * 100.0, label=MODEL_LABELS[m], color=MODEL_COLORS[m], linewidth=1.4)
     ax.set_title(f"{title} — Drawdown (%)\nTest: {D.index[0].date()} to {D.index[-1].date()} ({len(D)} months)")
     ax.set_ylabel("Drawdown (%)")
@@ -215,7 +222,7 @@ def run_dataset(slug: str, title: str, symbols: list[str], window: int) -> dict:
 
     # 3. Latest Allocation (stacked horizontal bar)
     fig, ax = plt.subplots(figsize=(10, 5))
-    plot_w = latest_df.T * 100.0
+    plot_w = latest_df.reindex(columns=REPORT_MODELS).T * 100.0
     plot_w.index = [MODEL_LABELS.get(i, i) for i in plot_w.index]
     plot_w.plot(kind="barh", stacked=True, ax=ax, colormap="tab20", edgecolor="white", linewidth=0.4)
     ax.set_xlabel("Weight (%)")
@@ -234,7 +241,7 @@ def run_dataset(slug: str, title: str, symbols: list[str], window: int) -> dict:
         ("max_drawdown_pct", "Max Drawdown (%)", axes[1, 1]),
     ]
     for col, ylabel, ax in panels:
-        vals = M[col]
+        vals = M.reindex(REPORT_MODELS)[col].dropna()
         labels = [MODEL_LABELS.get(i, i).replace(" (Max Sharpe)", "").replace(" (ERC)", "") for i in vals.index]
         colors = [MODEL_COLORS[i] for i in vals.index]
         bars = ax.bar(labels, vals.values, color=colors)
@@ -266,10 +273,13 @@ def run_dataset(slug: str, title: str, symbols: list[str], window: int) -> dict:
 
 
 def plot_dynamic_small_multiples(
-    equity: pd.DataFrame, drawdown: pd.DataFrame, folder: pathlib.Path, title_prefix: str,
+    equity: pd.DataFrame,
+    drawdown: pd.DataFrame,
+    folder: pathlib.Path,
+    title_prefix: str,
 ) -> None:
     """Show each strategy against Equal Weight in its own panel to reduce line overlap."""
-    models = list(equity.columns)
+    models = [model for model in REPORT_MODELS if model in equity.columns]
     benchmark = "equal_weight"
     ncols = 3
     nrows = int(np.ceil(len(models) / ncols))
@@ -329,13 +339,13 @@ def run_dynamic_cost_sensitivity(R: pd.DataFrame, folder: pathlib.Path) -> pd.Da
         ("annual_return_pct", "Annualized return (%)"),
         ("sharpe", "Sharpe ratio (Rf = 2%)"),
     )
-    fig, axes = plt.subplots(1, 2, figsize=(14, max(5, .42 * len(MODELS))), constrained_layout=True)
+    fig, axes = plt.subplots(1, 2, figsize=(14, max(5, .42 * len(REPORT_MODELS))), constrained_layout=True)
     costs = sorted(result["cost_bps"].unique())
     for ax, (metric, title) in zip(axes, metrics_to_plot):
-        matrix = result.pivot(index="model", columns="cost_bps", values=metric).reindex(MODELS)
+        matrix = result.pivot(index="model", columns="cost_bps", values=metric).reindex(REPORT_MODELS)
         image = ax.imshow(matrix.to_numpy(), aspect="auto", cmap="RdYlGn")
         ax.set_xticks(range(len(costs)), [f"{v:g}" for v in costs])
-        ax.set_yticks(range(len(MODELS)), [MODEL_LABELS[m] for m in MODELS], fontsize=8)
+        ax.set_yticks(range(len(REPORT_MODELS)), [MODEL_LABELS[m] for m in REPORT_MODELS], fontsize=8)
         ax.set_xlabel("Transaction cost (bps per traded value)")
         ax.set_title(title)
         for i in range(matrix.shape[0]):
@@ -394,7 +404,7 @@ def run_dynamic_funds(min_history: int = MIN_HISTORY_DYNAMIC) -> dict:
     latest_weights.to_csv(folder / "latest_weights.csv", encoding="utf-8-sig")
 
     fig, ax = plt.subplots(figsize=(12, 6))
-    for model in D:
+    for model in [name for name in REPORT_MODELS if name in D.columns]:
         ax.plot(equity.index, (equity[model]-1)*100, label=MODEL_LABELS[model], color=MODEL_COLORS[model], linewidth=1.5)
     ax.axhline(0, color="#111827", linewidth=.7, linestyle="--")
     ax.set_title(f"Dynamic expanding universe — {len(DATASET_B)} funds | min history {min_history} months\n"
@@ -404,7 +414,7 @@ def run_dynamic_funds(min_history: int = MIN_HISTORY_DYNAMIC) -> dict:
     fig.savefig(folder / "cumulative_return.png"); plt.close(fig)
 
     fig, ax = plt.subplots(figsize=(12, 6))
-    for model in drawdown:
+    for model in [name for name in REPORT_MODELS if name in drawdown.columns]:
         ax.plot(drawdown.index, drawdown[model]*100, label=MODEL_LABELS[model], color=MODEL_COLORS[model], linewidth=1.4)
     ax.set_title("Dynamic expanding universe — Drawdown")
     ax.set_ylabel("Drawdown (%)"); ax.set_xlabel("Date")
@@ -421,8 +431,9 @@ def run_dynamic_funds(min_history: int = MIN_HISTORY_DYNAMIC) -> dict:
         ("avg_turnover_pct", "Average Turnover (%)", "turnover_comparison.png"),
     ):
         fig, ax = plt.subplots(figsize=(13, 5))
-        ax.bar([MODEL_LABELS[m] for m in M.index], M[column], color=[MODEL_COLORS[m] for m in M.index])
-        ax.set_title(title); ax.tick_params(axis="x", labelrotation=60, labelsize=7)
+        report_metrics = M.reindex(REPORT_MODELS).dropna(subset=[column])
+        ax.bar([MODEL_LABELS[m] for m in report_metrics.index], report_metrics[column], color=[MODEL_COLORS[m] for m in report_metrics.index])
+        ax.set_title(title); ax.tick_params(axis="x", labelrotation=30, labelsize=8)
         ax.axhline(0, color="#111827", linewidth=.7); fig.tight_layout()
         fig.savefig(folder / filename); plt.close(fig)
 
@@ -467,14 +478,17 @@ def fmt_table(df: pd.DataFrame) -> str:
 def write_summary_readme(res_a: dict, res_b: dict, res_dynamic: dict, hold_a: dict) -> None:
     def fixed_block(r: dict) -> str:
         err_txt = f"\n> โมเดลที่คำนวณไม่สำเร็จ: `{r['errors']}`\n" if r["errors"] else ""
+        report_metrics = r["metrics"].reindex(REPORT_MODELS).dropna(how="all")
         return f"""## {r['title']} (`{r['slug']}/`)
 - **จำนวนสินทรัพย์:** {r['n_assets']} ตัว — `{', '.join(r['assets'])}`
 - **ช่วงข้อมูลร่วม:** `{r['data_period'][0]}` → `{r['data_period'][1]}` ({r['data_months']} เดือน)
 - **ช่วงทดสอบ:** `{r['test_period'][0]}` → `{r['test_period'][1]}` ({r['test_months']} เดือน; train {r['window']} เดือน)
 {err_txt}
-{fmt_table(r['metrics'][['annual_return_pct', 'annual_vol_pct', 'sharpe', 'sortino', 'max_drawdown_pct', 'cumulative_pct', 'avg_turnover_pct']])}
+{fmt_table(report_metrics[['annual_return_pct', 'annual_vol_pct', 'sharpe', 'sortino', 'max_drawdown_pct', 'cumulative_pct', 'avg_turnover_pct']])}
 
 กราฟ: `cumulative_return.png`, `drawdown.png`, `latest_allocation.png`, `metrics_comparison.png`, `cumulative_return_small_multiples.png`, `drawdown_small_multiples.png`
+
+{REPORT_MODEL_NOTE}
 """
 
     schedule = fmt_table(res_dynamic['universe_schedule'])
@@ -489,6 +503,7 @@ def write_summary_readme(res_a: dict, res_b: dict, res_dynamic: dict, hold_a: di
 - เพดาน robust แบบ adaptive: ใช้ 25% เมื่อมีอย่างน้อย 4 สินทรัพย์; universe ที่เล็กกว่านั้นใช้ไม่เกิน 1.5 เท่าของ equal-weight.
 - Markowitz Max-Sharpe ใช้ MinVol fallback เฉพาะวันที่ไม่มีสินทรัพย์ใดมีผลตอบแทนคาดหวังเกิน Rf; วัน fallback บันทึกใน `{res_dynamic['slug']}/fallbacks.json`.
 - ผล holdout ในโฟลเดอร์ Dataset A เคยถูกเปิดตรวจแล้ว จึงเป็น **exploratory/reused holdout** ไม่ใช่ fresh confirmatory test.
+- กราฟและตารางสรุปหลักแสดงตัวแทนหนึ่งโมเดลต่อ family พร้อม Equal Weight; ผล variants ทั้งหมดเก็บไว้ในไฟล์ CSV.
 
 ## Fixed-universe runs
 ผลเหล่านี้คงจำนวนสินทรัพย์ตลอดช่วงทดสอบ และไม่ควรเอาไปเทียบผลตอบแทนสะสมกับ Dynamic Universe โดยตรง เพราะช่วงเวลาและ universe ต่างกัน.
@@ -506,7 +521,7 @@ def write_summary_readme(res_a: dict, res_b: dict, res_dynamic: dict, hold_a: di
 - Holdout period `{hold_a['holdout_period'][0]}` → `{hold_a['holdout_period'][1]}` ({hold_a['holdout_months']} months), with {COST_BPS:.0f} bps cost.
 - **Not a fresh confirmatory holdout:** these results were previously inspected during model development.
 
-{fmt_table(hold_a['holdout_metrics'][['is_selected', 'annual_return_pct', 'annual_vol_pct', 'sharpe', 'max_drawdown_pct', 'avg_turnover_pct']])}
+{fmt_table(hold_a['holdout_metrics'].reindex(REPORT_MODELS).dropna(how='all')[['is_selected', 'annual_return_pct', 'annual_vol_pct', 'sharpe', 'max_drawdown_pct', 'avg_turnover_pct']])}
 
 ---
 
@@ -518,7 +533,7 @@ def write_summary_readme(res_a: dict, res_b: dict, res_dynamic: dict, hold_a: di
 - Models ที่คำนวณไม่สำเร็จ: `{res_dynamic['errors']}`
 - Fallback dates: `{res_dynamic['fallbacks']}`
 
-{fmt_table(res_dynamic['metrics'][['annual_return_pct', 'annual_vol_pct', 'sharpe', 'sortino', 'max_drawdown_pct', 'cumulative_pct', 'avg_turnover_pct']])}
+{fmt_table(res_dynamic['metrics'].reindex(REPORT_MODELS).dropna(how='all')[['annual_return_pct', 'annual_vol_pct', 'sharpe', 'sortino', 'max_drawdown_pct', 'cumulative_pct', 'avg_turnover_pct']])}
 
 ไฟล์ dynamic: `cumulative_return.png`, `drawdown.png`, กราฟ metric รายตัว, `performance_metrics.csv`, `minimum_history_sensitivity.csv` (12/24/36 เดือน), `universe_schedule.csv`, `universe_by_month.csv`, `input_returns_monthly.csv`, `monthly_returns.csv`, และน้ำหนัก rebalance.
 กราฟอ่านรายโมเดล: `cumulative_return_small_multiples.png` และ `drawdown_small_multiples.png` ในแต่ละโฟลเดอร์ แสดงแยก panel และเทียบ Equal Weight ด้วยเส้นประ.
@@ -625,7 +640,7 @@ def run_dataset_a_holdout(symbols: list[str], window: int, holdout_months: int) 
     M_hold.to_csv(folder / "holdout_metrics.csv", encoding="utf-8-sig")
 
     fig, ax = plt.subplots(figsize=(10, 5.5))
-    for m in D_hold.columns:
+    for m in [model for model in REPORT_MODELS if model in D_hold.columns]:
         lw = 2.6 if m == selected else 1.4
         ls = "-" if m != "equal_weight" else "--"
         lbl = f"{MODEL_LABELS[m]} [SELECTED]" if m == selected else MODEL_LABELS[m]
@@ -643,7 +658,7 @@ def run_dataset_a_holdout(symbols: list[str], window: int, holdout_months: int) 
 
     # Holdout Drawdown chart
     fig, ax = plt.subplots(figsize=(10, 5))
-    for m in D_hold.columns:
+    for m in [model for model in REPORT_MODELS if model in D_hold.columns]:
         lw = 2.6 if m == selected else 1.4
         ls = "-" if m != "equal_weight" else "--"
         lbl = f"{MODEL_LABELS[m]} [SELECTED]" if m == selected else MODEL_LABELS[m]
@@ -667,7 +682,7 @@ def run_dataset_a_holdout(symbols: list[str], window: int, holdout_months: int) 
         ("max_drawdown_pct", "Max Drawdown (%)", axes[1, 1]),
     ]
     for col, ylabel, ax in panels:
-        vals = M_hold[col]
+        vals = M_hold.reindex(REPORT_MODELS)[col].dropna()
         labels = [
             f"{MODEL_LABELS.get(i, i).replace(' (Max Sharpe)', '').replace(' (ERC)', '')}" + ("\n[SELECTED]" if i == selected else "")
             for i in vals.index
